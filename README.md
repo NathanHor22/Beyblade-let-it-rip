@@ -1,0 +1,61 @@
+# Ripcore
+
+A spinning-top battle game for 2–4 players. One big screen, and every phone is a controller: yank to launch, tilt to steer.
+
+**Play:** open https://ripcore.vercel.app on a laptop or TV, then scan the code with your phones.
+
+![A burst](docs/media/burst.jpg)
+
+## Controls
+
+| Motion | Action |
+|---|---|
+| Yank on "RIP!" | Launch |
+| Tilt | Steer |
+| Quick jab | Dash |
+| Twist flat, like a key | Special, when the meter is full |
+
+On a computer you can test a phone page with `?touch`: drag to steer, space to rip or dash, E for the special.
+
+## Run it
+
+```sh
+pnpm install
+pnpm dev        # room server on 8787, site on 5173
+pnpm test
+pnpm typecheck
+pnpm balance    # thousands of bot duels, prints win rates
+```
+
+Phones only allow motion sensors over HTTPS. Use the deployed site to test motion, or drag steering on the local one.
+
+`node scripts/e2e.mjs [site] [folder]` plays a full match with one big screen, three phones and a bot, and saves screenshots. Add `--video` to record it. Run `npx playwright install chromium` once first.
+
+## Deploy
+
+```sh
+pnpm deploy:room       # Cloudflare
+vercel deploy --prod   # Vercel, from this folder
+```
+
+- The room only accepts the site listed in `ORIGINS` in `apps/room/wrangler.jsonc`. Change it if the site moves.
+- The site finds the room at the address in `apps/web/src/shared/net.ts`. Override it with `VITE_ROOM_URL` when building.
+
+## Rebuild the models and effects
+
+Needs Blender 5 and Python with numpy, scipy and pillow.
+
+```sh
+PY=python bash art/build.sh all         # or effects, models, cards, ui
+PY=python bash art/build.sh elements    # photos of the four elements, needs `pnpm dev` running
+```
+
+## Where things are
+
+```text
+packages/game   Combat, bots, scoring, parts and messages. No drawing or network code
+apps/web        The site: src/host is the big screen, src/pad is the phone
+apps/room       Cloudflare room server
+art             Blender and effect scripts
+docs/PLAN.md    How the game works, its numbers, and what is left
+```
