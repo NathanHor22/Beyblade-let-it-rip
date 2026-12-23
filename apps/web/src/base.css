@@ -1,3 +1,11 @@
+/* The stencil cuts the end off a 4, so a score of 4 reads as "4.". That one digit comes whole. */
+@font-face {
+  font-family: "Whole Four";
+  font-weight: 800;
+  font-display: swap;
+  src: url("@fontsource/big-shoulders/files/big-shoulders-latin-800-normal.woff2") format("woff2");
+  unicode-range: U+34;
+}
 :root {
   --ink: #0d0b0a;
   --iron: #1a1715;
@@ -12,7 +20,7 @@
   /* One unit of the Blender kit (art/panels.py). Each screen sets its own size, so bolts and trim stay in scale. */
   --unit: 88px;
   --edge: url("/assets/ui/edge.webp") 36 / calc(var(--unit) * 0.16) repeat;
-  --logo: "Big Shoulders Stencil", "Barlow Condensed", sans-serif;
+  --logo: "Whole Four", "Big Shoulders Stencil", "Barlow Condensed", sans-serif;
   --display: "Big Shoulders", "Barlow Condensed", sans-serif;
   --body: "Barlow Condensed", system-ui, sans-serif;
   color-scheme: dark;
@@ -77,17 +85,24 @@ h2,
   border-image: url("/assets/ui/slot.webp") 27 / calc(var(--unit) * 0.12) repeat;
   background: #0b0908 border-box;
 }
-/* Lettering sprayed through a stencil and scuffed since. */
+/* Sprayed lettering, scuffed since. */
 .sprayed {
-  font-family: var(--logo);
+  font-family: var(--display);
   font-weight: 800;
   text-transform: uppercase;
   line-height: 1;
   mask: url("/assets/ui/chips.webp") 0 0 / calc(var(--unit) * 4) auto, linear-gradient(rgb(0 0 0 / 0.5) 0 0);
 }
-/* Headlines keep whole letters. The stencil cuts through N and W badly at a glance. */
-.sprayed.whole {
-  font-family: var(--display);
+/* Cut from a stencil. For numbers, the sign and "Rip!" only: in words a cut L reads as "I." and N and W break up. */
+.sprayed.cut {
+  font-family: var(--logo);
+}
+.only-read {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
 }
 /* A bulb behind coloured glass. */
 .lamp {

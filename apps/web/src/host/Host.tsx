@@ -124,7 +124,7 @@ function Lobby({ game, view }: { game: Game; view: View }) {
   return (
     <section className="lobby">
       <div className="join panel-metal">
-        <h2 className="sprayed whole">Scan to join</h2>
+        <h2 className="sprayed">Scan to join</h2>
         <div className="qr" role="img" aria-label={`QR code for ${url}`} dangerouslySetInnerHTML={{ __html: qr }} />
         <p className="where">or open <b>{location.host}</b> and enter</p>
         <p className="code">{[...view.code].map((c, i) => <span key={i} className="painted">{c}</span>)}</p>
@@ -237,12 +237,12 @@ function Result({ game, view }: { game: Game; view: View }) {
   const again = useFocus(over);
   return (
     <section className="result" style={ink(alone)}>
-      <h2 className="sprayed whole">{standing(view, table)}</h2>
+      <h2 className="sprayed">{standing(view, table)}</h2>
       <p>{last ? `${last.name} outlasted everyone this round.` : "Nobody was left spinning."}{!over && view.tied && " Tie-break next: whoever leads after it wins."}</p>
       <ol>
         {table.map((s) => (
           <li key={s.id} className="painted" style={{ ...ink(s.id), "--len": Math.max(8, s.name.length) } as CSSProperties}>
-            <b className="painted" aria-label={`${s.score} points`}><span className="sprayed">{s.score}</span></b>
+            <b className="painted" aria-label={`${s.score} points`}><span className="sprayed cut">{s.score}</span></b>
             <span className="who"><span className="sprayed">{s.name}</span>{s.next && !over && <em>{s.next} takes over next</em>}</span>
             <span className="pips channel" style={{ "--n": view.target } as CSSProperties} role="img" aria-label={`${s.score} of ${view.target} points`}>
               {Array.from({ length: view.target }, (_, k) => <i key={k} className={`lamp ${k < s.score - s.gain ? "on" : k < s.score ? "on new" : ""}`} style={{ "--k": k - s.score + s.gain } as CSSProperties} />)}
@@ -260,7 +260,7 @@ function Panel({ game, view, close }: { game: Game; view: View; close: () => voi
   const s = game.settings;
   return (
     <aside className="panel panel-metal" aria-label="Settings">
-      <h2 className="sprayed whole">Settings</h2>
+      <h2 className="sprayed">Settings</h2>
       <label>
         Volume
         <input autoFocus type="range" min={0} max={1} step={0.05} value={s.volume} style={{ "--fill": `${s.volume * 100}%` } as CSSProperties} onChange={(e) => game.apply({ ...s, volume: Number(e.target.value) })} />

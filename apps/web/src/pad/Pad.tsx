@@ -34,19 +34,19 @@ export default function Pad({ code }: { code: string }) {
       s?.stop();
     };
   }, [code]);
-  return session ? <Live session={session} code={code} /> : <Note title="Connecting" />;
+  return session ? <Live session={session} code={code} /> : <Notice title="Connecting" />;
 }
 
 function Live({ session, code }: { session: PadSession; code: string }) {
   const v = useSyncExternalStore(session.subscribe, session.snapshot);
   const colour = PLAYER_COLORS[v.seat] ?? PLAYER_COLORS[3];
   const { color, hot } = ELEMENTS[v.build.element];
-  const style = { "--seat": colour.ui, "--paint": colour.hex, "--element": color, "--hot": hot } as CSSProperties;
+  const style = { "--seat": colour.ui, "--paint": colour.plate, "--mark": colour.mark, "--element": color, "--hot": hot } as CSSProperties;
   const phase = v.st?.phase ?? "lobby";
 
-  if (v.conn === "noroom") return <Note title="No such pit" body={`Nothing is open under ${code}. Check the letters on the big screen.`} action={<a className="btn main" href="/j/">Type the code again</a>} />;
-  if (v.conn === "full") return <Note title="Pit is full" body="Four blades are already in. Wait for a seat, then try again." action={<button className="btn main" onClick={() => location.reload()}>Try again</button>} />;
-  if (v.seat < 0) return <Note title="Connecting" body={v.conn === "lost" ? "Still trying to reach the pit." : undefined} />;
+  if (v.conn === "noroom") return <Notice title="No such pit" body={`Nothing is open under ${code}. Check the letters on the big screen.`} action={<a className="btn main" href="/j/">Type the code again</a>} />;
+  if (v.conn === "full") return <Notice title="Pit is full" body="Four blades are already in. Wait for a seat, then try again." action={<button className="btn main" onClick={() => location.reload()}>Try again</button>} />;
+  if (v.seat < 0) return <Notice title="Connecting" body={v.conn === "lost" ? "Still trying to reach the pit." : undefined} />;
 
   const waitingToRip = v.rip === null && v.count !== null && !v.st?.seats[v.seat]?.out;
   let body: ReactNode;
@@ -62,18 +62,25 @@ function Live({ session, code }: { session: PadSession; code: string }) {
     <div className="shell" style={style}>
       {v.flash && <div key={v.flash.id} className={`flash f-${v.flash.k}`} style={{ "--p": v.flash.p } as CSSProperties} aria-hidden="true" />}
       {body}
-      {(v.conn === "lost" || !v.host) && <p className="signal" role="status">{v.conn === "lost" ? "Signal lost. Reconnecting" : "The big screen has gone. Waiting for it"}</p>}
+      {(v.conn === "lost" || !v.host) && <p className="signal painted" role="status">{v.conn === "lost" ? "Signal lost. Reconnecting" : "The big screen has gone. Waiting for it"}</p>}
       {new URLSearchParams(location.search).has("debug") && <p className="debug">{v.mode} · {session.link.isDirect ? "direct" : "relay"} · {session.ping.toFixed(0)} ms there and back</p>}
     </div>
   );
 }
 
+/** A message before you have a seat, so there is no colour to light the metal with yet. */
+function Notice(props: Parameters<typeof Note>[0]) {
+  return <div className="shell"><Note {...props} /></div>;
+}
+
 function Note({ title, body, action }: { title: string; body?: string; action?: ReactNode }) {
   return (
     <main className="pad note">
-      <h1>{title}</h1>
-      {body && <p>{body}</p>}
-      {action}
+      <div className="card panel-metal">
+        <h1 className="sprayed">{title}</h1>
+        {body && <p>{body}</p>}
+        {action}
+      </div>
     </main>
   );
 }
@@ -90,11 +97,7 @@ function useSettled(ms = 650) {
 /** The page was refreshed mid-match, so motion has to be switched on again. */
 function Wake({ session }: { session: PadSession }) {
   return (
-    <main className="pad note">
-      <h1>Your blade is waiting</h1>
-      <p>Tap to take the controls back.</p>
-      <button className="btn main" onClick={() => void session.ready()}>Take control</button>
-    </main>
+    <Note title="Your blade is waiting" body="Tap to take the controls back." action={<button className="btn main" onClick={() => void session.ready()}>Take control</button>} />
   );
 }
 
@@ -177,7 +180,7 @@ function Garage({ session, v }: { session: PadSession; v: PadView }) {
       </section>
       <div className="choices" role="radiogroup" aria-label={SLOTS.find((s) => s.id === slot)!.about}>
         {Object.entries(TABLES[slot]).map(([id, o]) => (
-          <button key={id} role="radio" aria-checked={id === now} onClick={() => session.setBuild({ ...build, [slot]: slot === "dir" ? Number(id) : id } as Build)}>
+          <button key={id} className="btn" role="radio" aria-checked={id === now} onClick={() => session.setBuild({ ...build, [slot]: slot === "dir" ? Number(id) : id } as Build)}>
             {slot !== "dir" && <Picture src={card(slot, id)} />}
             <span>{o.name}</span>
           </button>
@@ -185,7 +188,7 @@ function Garage({ session, v }: { session: PadSession; v: PadView }) {
       </div>
       <nav aria-label="Parts">
         {SLOTS.map((s) => (
-          <button key={s.id} aria-current={s.id === slot} onClick={() => setSlot(s.id)}>
+          <button key={s.id} className="btn" aria-current={s.id === slot} onClick={() => setSlot(s.id)}>
             <b>{s.name}</b>
             <span>{TABLES[s.id][String(build[s.id])].name}</span>
           </button>
@@ -203,20 +206,23 @@ const MOVES: { id: Move; motion: string; touch: string; does: string }[] = [
   { id: "yank", motion: "Yank", touch: "Swipe", does: "to rip" },
 ];
 
-/** A spirit level: shows the phone understands which way you lean. `far` is how many times its own size it can roll. */
-function Level({ session, far = 1.3 }: { session: PadSession; far?: number }) {
+/** How many times its own size the ball can roll. */
+const FAR = 1.35;
+
+/** A spirit level: shows the phone understands which way you lean. */
+function Level({ session }: { session: PadSession }) {
   const dot = useRef<HTMLDivElement>(null);
   useEffect(() => {
     let f = 0;
     const loop = () => {
       const { x, y } = session.controls.steer;
-      if (dot.current) dot.current.style.transform = `translate(${x * far * 100}%, ${-y * far * 100}%)`;
+      if (dot.current) dot.current.style.transform = `translate(${x * FAR * 100}%, ${-y * FAR * 100}%)`;
       f = requestAnimationFrame(loop);
     };
     loop();
     return () => cancelAnimationFrame(f);
-  }, [session, far]);
-  return <div className="level" aria-hidden="true"><div ref={dot} /></div>;
+  }, [session]);
+  return <div className="level"><div ref={dot} /></div>;
 }
 
 function Waiting({ session, v }: { session: PadSession; v: PadView }) {
@@ -228,13 +234,13 @@ function Waiting({ session, v }: { session: PadSession; v: PadView }) {
   return (
     <main className="pad waiting">
       <div>
-        <h1>You're in</h1>
+        <h1 className="sprayed">You're in</h1>
         <p>{session.late ? `${joins(v)}. Try the moves while you wait.` : seats.length < 2 ? "Waiting for someone to fight. Bots can be added on the big screen." : slow.length ? `Waiting for ${slow.join(" and ")}` : lead ? "Everyone is ready. Your call." : `${v.st!.seats[v.st!.leader]?.name ?? "Someone"} starts the fight`}</p>
         {v.refused && <p className="warn">Motion is blocked, so you will steer by dragging. To use tilt: close this tab, scan again, and tap Allow.</p>}
       </div>
-      <Level session={session} />
+      <Dial session={session} seat={v.seat} lights={v.tried.size * 8} charge={v.tried.size / 4} iris={[0, 2, 4, 6, 11][v.tried.size]} />
       <ul className="moves">
-        {MOVES.map((m) => <li key={m.id} className={v.tried.has(m.id) ? "done" : ""}><i aria-hidden="true" /><span><b>{v.mode === "touch" ? m.touch : m.motion}</b> {m.does}</span></li>)}
+        {MOVES.map((m) => <li key={m.id} className={v.tried.has(m.id) ? "done" : ""}><i className={`lamp ${v.tried.has(m.id) ? "on" : ""}`} aria-hidden="true" /><span><b>{v.mode === "touch" ? m.touch : m.motion}</b> {m.does}</span></li>)}
       </ul>
       <footer>
         <button className="btn" onClick={press(() => session.unready())}>Change my blade</button>
@@ -250,13 +256,26 @@ function Rip({ v }: { v: PadView }) {
   const word = v.mode === "touch" ? "Swipe" : "Yank";
   return (
     <main className={`pad rip ${v.count === 0 && !done ? "now" : ""}`}>
-      <p className="huge display" key={done ? "done" : v.count}>{missed ? "Late" : done ? `${Math.round(v.rip! * 100)}%` : v.count === 0 ? "Rip!" : v.count}</p>
+      <h1 className={`huge sprayed ${missed ? "" : "cut"}`} key={done ? "done" : v.count}>{missed ? "Late" : done ? `${Math.round(v.rip! * 100)}%` : v.count === 0 ? "Rip!" : v.count}</h1>
       <p>{missed ? `${word} the moment you see Rip` : done ? (v.rip! > 0.85 ? "Monster rip" : v.rip! > 0.55 ? "Good rip" : `${word} harder next time`) : v.early ? "Too early. Wait for Rip" : v.count === 0 ? `${word}!` : `${v.mode === "touch" ? "Drag" : "Tilt"} to aim. ${word} hard on Rip`}</p>
     </main>
   );
 }
 
 const LIGHTS = 32;
+
+/** The metal gauge: a ring of lamps, a shutter with a furnace behind it, and a steel ball that rolls the way you lean. */
+function Dial({ session, seat, lights, charge, iris }: { session: PadSession; seat: number; lights: number; charge: number; iris: number }) {
+  return (
+    <div className="gauge" style={{ "--lights": lights, "--charge": charge, "--iris": iris } as CSSProperties} aria-hidden="true">
+      <i className="fire" />
+      <i className="iris" />
+      <i className="ring" style={{ backgroundImage: `url(/assets/ui/gauge-${seat}.webp)` }} />
+      <i className="lights" style={{ backgroundImage: `url(/assets/ui/gauge-${seat}-spin.webp)` }} />
+      <Level session={session} />
+    </div>
+  );
+}
 
 /** Spin runs round the rim as lights. The shutter in the middle opens as your special charges. */
 function Gauge({ session, v }: { session: PadSession; v: PadView }) {
@@ -272,16 +291,11 @@ function Gauge({ session, v }: { session: PadSession; v: PadView }) {
   return (
     <div
       ref={box}
-      className={`gauge ${v.spin > 0 && v.spin < 0.16 ? "low" : ""} ${v.active ? "active" : full ? "full" : ""}`}
-      style={{ "--lights": Math.ceil(Math.min(1, v.spin) * LIGHTS), "--charge": full ? 1 : v.meter, "--iris": full ? 11 : Math.round(v.meter * 7) } as CSSProperties}
+      className={`fighting ${v.spin > 0 && v.spin < 0.16 ? "low" : ""} ${v.active ? "active" : full ? "full" : ""}`}
       role="img"
       aria-label={`Spin ${Math.round(v.spin * 100)} percent, special ${Math.round(v.meter * 100)} percent`}
     >
-      <i className="fire" />
-      <i className="iris" />
-      <i className="ring" style={{ backgroundImage: `url(/assets/ui/gauge-${v.seat}.webp)` }} />
-      <i className="lights" style={{ backgroundImage: `url(/assets/ui/gauge-${v.seat}-spin.webp)` }} />
-      <Level session={session} far={1.35} />
+      <Dial session={session} seat={v.seat} lights={Math.ceil(Math.min(1, v.spin) * LIGHTS)} charge={full ? 1 : v.meter} iris={full ? 11 : Math.round(v.meter * 7)} />
     </div>
   );
 }
@@ -291,8 +305,10 @@ function Fight({ session, v }: { session: PadSession; v: PadView }) {
   if (me?.out) {
     return (
       <main className="pad out">
-        <h1>You're out</h1>
-        <p>Back in next round.</p>
+        <div className="card panel-metal hung">
+          <h1 className="sprayed">You're out</h1>
+          <p>Back in next round.</p>
+        </div>
       </main>
     );
   }
@@ -300,6 +316,7 @@ function Fight({ session, v }: { session: PadSession; v: PadView }) {
   const touch = v.mode === "touch";
   return (
     <main className="pad fight">
+      <h1 className="only-read">Fight</h1>
       <Gauge session={session} v={v} />
       <p>{v.active ? special : v.meter >= 0.999 ? `${touch ? "Two fingers" : "Twist"} for ${special}` : v.spin > 0 && v.spin < 0.16 ? "Almost out of spin" : touch ? "Drag to steer, tap to dash" : "Tilt to steer, jab to dash"}</p>
     </main>
@@ -322,10 +339,10 @@ function After({ session, v }: { session: PadSession; v: PadView }) {
     : top >= st.target ? "Tie-break next. Whoever leads after it wins" : `First to ${st.target} wins`;
   return (
     <main className="pad after">
-      <h1>{title}</h1>
+      <h1 className="sprayed">{title}</h1>
       <div>
         <p>Your score</p>
-        <p className="huge display">{me.score}</p>
+        <div className="tally painted"><p className="huge sprayed cut">{me.score}</p></div>
         <p>{me.gain ? <><b>+{me.gain}</b> this round</> : "Nothing this round"}</p>
       </div>
       {next && <p>{next}</p>}

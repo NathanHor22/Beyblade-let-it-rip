@@ -56,11 +56,6 @@
   max-width: 30em;
   font-size: calc(var(--u) * 3.2);
 }
-.title .btn.main,
-.go .btn.main,
-.result .btn.main {
-  font-family: var(--logo);
-}
 .title .btn.main {
   font-size: calc(var(--u) * 4.6);
   padding: 0.35em 0.8em 0.4em;
@@ -289,12 +284,13 @@
 .corner .score,
 .corner .who b,
 .corner .core {
-  font-family: var(--logo);
+  font-family: var(--display);
   font-weight: 800;
   text-transform: uppercase;
   line-height: 1;
 }
 .corner .score {
+  font-family: var(--logo);
   mask: url("/assets/ui/chips.webp") 0 0 / calc(var(--u) * 20) auto;
 }
 /* Names chip too, but the flakes only fade: they have to read from the sofa. */
