@@ -4,7 +4,8 @@ A spinning-top battle game for 2–4 players. One big screen, and every phone is
 
 **Play:** open https://ripcore.vercel.app on a laptop or TV, then scan the code with your phones.
 
-![A burst](docs/media/burst.jpg)
+![Fire, frost and sparks in the pit](docs/media/burst.jpg)
+![The phone screens](docs/media/phone.jpg)
 
 ## Controls
 

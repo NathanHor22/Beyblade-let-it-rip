@@ -125,14 +125,22 @@ The corner plates on the big screen and the gauge on the phone are Blender rende
 
 On the phone, the ring of lamps is spin, the shutter opens as the special charges, and the steel ball is your tilt.
 
-The lobby, buttons and results still have the plain style. Restyling them waits for approval of the plate.
+Everything else, from the title sign to the buttons, uses one kit of worn metal parts, [panels.py](../art/panels.py):
+
+- **Grey steel** is a normal button. **Hazard yellow with two bolts** is the main one.
+- **Your paint** marks what is yours or what you picked.
+- **Lamps** show what is on, ready or tried.
+- **Words use whole letters.** Stencil is for numbers, the title sign and "Rip!", because a stencil L reads as "I." from across a room.
+
+![The big screen](media/big-screen.jpg)
+![The phone](media/phone.jpg)
 
 ## 7. Speed
 
 | Budget | Now |
 |---|---|
-| Phone page | about 90 KB of code, plus fonts and about 900 KB of pictures. No 3D |
-| Big screen | about 290 KB of code, 4.8 MB of models, textures and pictures |
+| Phone page | about 100 KB of code, 60 KB of fonts and 1.2 MB of pictures. No 3D |
+| Big screen | about 290 KB of code, 3.2 MB of models, textures and pictures in a full match |
 | Blade | about 28,000 triangles |
 
 The game has four quality levels and steps down by itself when frames run slow. At 1080p:
