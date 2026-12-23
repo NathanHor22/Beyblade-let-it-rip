@@ -37,7 +37,7 @@ if [[ $WHAT == all || $WHAT == ui ]]; then
   run art/plates.py -- art/build/plates all
   run art/layers.py -- art/build/layers
   NAME="$(sed -n 's/^export const GAME_NAME = "\(.*\)";$/\1/p' packages/game/src/protocol.ts)"
-  FONT="$(ls "$PWD"/apps/web/node_modules/@fontsource/big-shoulders-stencil/files/big-shoulders-stencil-latin-800-normal.woff)"
+  FONT="$PWD/apps/web/node_modules/@fontsource/big-shoulders/files/big-shoulders-latin-800-normal.woff"
   run art/panels.py -- art/build/panels all "${NAME^^}" "$FONT"
   mkdir -p "$OUT/ui"
   $PY art/pack_ui.py art/build/plates art/build/layers "$OUT"

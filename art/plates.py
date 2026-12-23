@@ -20,7 +20,6 @@ random.seed(5)
 
 ENAMEL, SPIN, LAMP = 10, 11, 12
 # Same paint and light colours as PLAYER_COLORS in packages/game/src/parts.ts
-SEATS = [("7a0a05", "ff1c08"), ("0e3478", "1c62ff"), ("b98504", "ff9a00"), ("b9b5a8", "ffe6bd")]
 WIDE, TALL = 4.3, 1.34
 IRIS = 0.60 / 0.198                             # larger than the hole in the gauge, whose collar hides the hinges
 
@@ -141,7 +140,7 @@ def glass(name, colour, lit):
 
 def colours(seat, spin=0.0, lamp_on=0.0):
     paint, light = SEATS[seat]
-    m = palette(paint=paint, rust=0.60)
+    m = palette(paint=paint, rust=0.60); m[PAINT] = coat(seat, body=False, rust=0.60)[PAINT]
     m[ENAMEL] = worn("enamel", "16130f", 0, 0.42, 0.10, True)
     for q in m.values():                        # hammered: deeper dents than the blades have
         for n in q.node_tree.nodes:

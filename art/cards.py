@@ -1,4 +1,4 @@
-"""Pictures of each part for the phone's build screen, plus one full blade.
+"""Pictures of each part for the phone's build screen, in every player's colour.
 
 blender --background --factory-startup --python art/cards.py -- <out folder> [size] [only]
 """
@@ -11,8 +11,7 @@ argv = sys.argv[sys.argv.index("--") + 1:]
 out, size, only = os.path.abspath(argv[0]), int(argv[1]) if len(argv) > 1 else 384, argv[2] if len(argv) > 2 else ""
 bpy.ops.wm.read_factory_settings(use_empty=True)
 P = build_all(); studio()
-dress(P.values(), palette(paint="7a0a05", rust=0.62))
-dress([o for n, o in P.items() if n.startswith("disc_")], palette(paint="7a0a05", rust=1.0))
+dress(P.values(), palette(rust=0.62))
 third = (60, 180, 300)
 shown = []
 
@@ -32,12 +31,6 @@ def iris(opening):
         c.location = (*pol(0.183, a), 0.524); c.rotation_euler.z = math.radians(a - opening)
 
 
-def whole(ring="ring_fang", disc="disc_balanced", tip="tip_flat"):
-    for n in ("chassis", "ringgear", "sun", "hub", "spring", disc, tip):
-        show(n)
-    show("planet", (0, 120, 240), SUN + PLANET); show("ram", third); show(ring, third); iris(14)
-
-
 scene = bpy.context.scene
 for o in P.values():
     o.hide_render = True
@@ -52,16 +45,21 @@ for t in ("flat", "needle", "ball", "rush"):
 jobs["core_leech"] = (lambda: (show("hub"), iris(38), [show("core_leech", (a,), 0.27, 0.50, yaw=8) for a in (30, 150, 270)]), (0.2, -2.4, 2.2), (0, -0.04, 0.42), 55)
 jobs["core_overdrive"] = (lambda: (show("hub"), iris(38), show("core_overdrive", range(0, 360, 60))), (0.15, -1.75, 1.75), (0, -0.01, 0.52), 62)
 jobs["core_wild"] = (lambda: (show("hub"), iris(38), show("core_wild", (30, 150, 270))), (0.15, -1.9, 1.9), (0, -0.02, 0.50), 58)
-jobs["blade"] = (whole, (0.25, -3.5, 2.6), (0, -0.05, 0.30), 52)
 os.makedirs(out, exist_ok=True)
 under = [lamp((-1.4, -2.2, -1.2), 70, "ffd2a0", 1.2, 1.2, (0, 0, 0.1)), lamp((1.8, -1.4, -0.9), 60, "bcd6ff", 0.8, 1.6, (0, 0, 0.1))]
-for name, (make, loc, aim, lens) in jobs.items():
+# The tip is bare steel on every blade. Everything else is somebody's.
+shots = [(n, -1) for n in jobs if n.startswith("tip_")] + [(n, s) for s in range(len(SEATS)) for n in jobs if not n.startswith("tip_")]
+wearing = -1
+for name, seat in shots:
     if only and only not in name:
         continue
+    make, loc, aim, lens = jobs[name]
+    if seat != wearing:
+        wearing = seat; dress(P.values(), coat(seat)); dress([o for n, o in P.items() if n.startswith("ring_")], coat(seat, body=False))
     for l in under:
         l.hide_render = not name.startswith("tip_")
     make(); cam.location = loc; cam.rotation_euler = (Vector(aim) - Vector(loc)).to_track_quat("-Z", "Y").to_euler(); cam.data.lens = lens
-    cycles((size, size), 64, os.path.join(out, name + ".png")); bpy.ops.render.render(write_still=True)
+    cycles((size, size), 64, os.path.join(out, (name if seat < 0 else f"{name}_{seat}") + ".png")); bpy.ops.render.render(write_still=True)
     for o in shown:
         bpy.data.objects.remove(o)
     shown.clear(); print("CARD", name, flush=True)

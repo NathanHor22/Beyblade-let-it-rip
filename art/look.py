@@ -82,6 +82,23 @@ def palette(paint="a51c12", light="ff9a3c", rust=0.55):
     return mats
 
 
+# PLAYER_COLORS in packages/game/src/parts.ts, darker because the studio lights are strong: paint, then lamp light.
+SEATS = [("8c0a04", "ff1c08"), ("cc9c00", "ffc000"), ("046a30", "14ff84"), ("660aa6", "8a30ff")]
+
+
+def coat(seat, body=True, rust=0.30):
+    """A blade in one player's colour. On the body the bare steel and iron are painted too, as BODY does in apps/web/src/host/steel.ts."""
+    paint, light = SEATS[seat]
+    m = palette(paint=paint, light=light, rust=rust); shade = lambda k: "".join(f"{int(int(paint[i:i + 2], 16) * k):02x}" for i in (0, 2, 4))
+    if body:
+        m[STEEL] = worn("steel", paint, 0, 0.42, rust, True); m[IRON] = worn("iron", shade(0.7), 0, 0.5, rust, True)
+    m[HAZARD] = worn("hazard", "17181b", 0, 0.5, rust, True); m[HOSE] = worn("hose", shade(0.6), 0, 0.55, 0.1, grime=0.6)
+    for k in (PAINT, STEEL, IRON) if body else (PAINT,):        # the studio lights would bleach shiny paint to a pastel
+        for n in m[k].node_tree.nodes:
+            if n.type == "BSDF_PRINCIPLED": n.inputs["Specular IOR Level"].default_value = 0.12
+    return m
+
+
 def dress(objects, mats):
     """Gives each face its real material, read back from the mesh data."""
     order = sorted(mats)

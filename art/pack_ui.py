@@ -12,7 +12,7 @@ from scipy.ndimage import gaussian_filter, zoom
 
 plates, layers, out = sys.argv[1:4]
 os.makedirs(f"{out}/ui", exist_ok=True)
-LIGHTS = [(255, 38, 14), (38, 112, 255), (255, 164, 10), (255, 236, 196)]
+LIGHTS = [(255, 38, 14), (255, 190, 16), (20, 236, 116), (140, 66, 255)]
 LAMP = (255, 92, 10)
 WIDE, TALL = 4.3, 1.34
 # Parts of the plate that light up, in the units of art/plates.py: x from, x to, y from, y to

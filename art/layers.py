@@ -12,12 +12,10 @@ from look import *
 out = os.path.abspath(sys.argv[sys.argv.index("--") + 1]); os.makedirs(out, exist_ok=True)
 bpy.ops.wm.read_factory_settings(use_empty=True)
 P = build_all(); studio(0.5); scene = bpy.context.scene
-PAINTS = ["7a0a05", "123a80", "b07408", "b9b5a8"]    # PLAYER_COLORS in packages/game/src/parts.ts
 third = (60, 180, 300)
 for o in P.values():
     o.hide_render = True
-steel = palette(paint=PAINTS[0], rust=0.62)
-dress(P.values(), steel); dress([o for n, o in P.items() if n.startswith("disc_")], palette(rust=1.0))
+dress(P.values(), palette(rust=0.62))
 loc = Vector((0.55, -5.2, 3.7)); aim = Vector((0, 0, 0.30))
 cam = camera(loc, aim, 50); cam.data.type = "ORTHO"; cam.data.ortho_scale = 2.72
 lamp((-1.4, -2.6, -0.9), 45, "ffd2a0", 1.2, 1.2, (0, 0, 0.1))
@@ -43,21 +41,23 @@ for t in ("flat", "needle", "ball", "rush"):
     show("tip_" + t); show("spring"); shoot("tip_" + t)
 for l in extra:
     l.hide_render = True
-for d in ("feather", "balanced", "heavy"):
-    show("disc_" + d); shoot("disc_" + d)
-for c in ("leech", "overdrive", "wild"):
-    show("hub")
-    for k in range(7):
-        a = k * 360 / 7; show("iris", (a,), 0.183, 0.524); shown[-1].rotation_euler.z = math.radians(a - 34)
-    if c == "leech":
-        for a in (30, 150, 270):
-            show("core_leech", (a,), 0.27, 0.50, yaw=8)
-    else:
-        show("core_" + c, range(0, 360, 60) if c == "overdrive" else (30, 150, 270))
-    shoot("core_" + c)
-for seat, paint in enumerate(PAINTS):
-    dress([P["ring_" + r] for r in ("fang", "hammer", "saw", "shell")], palette(paint=paint, rust=0.62))
-    for r in ("fang", "hammer", "saw", "shell"):
+RINGS = ("fang", "hammer", "saw", "shell")
+for seat in range(len(SEATS)):
+    dress([o for n, o in P.items() if not n.startswith("tip_") and n != "spring"], coat(seat))
+    dress([P["ring_" + r] for r in RINGS], coat(seat, body=False))
+    for d in ("feather", "balanced", "heavy"):
+        show("disc_" + d); shoot(f"disc_{d}_{seat}")
+    for c in ("leech", "overdrive", "wild"):
+        show("hub")
+        for k in range(7):
+            a = k * 360 / 7; show("iris", (a,), 0.183, 0.524); shown[-1].rotation_euler.z = math.radians(a - 34)
+        if c == "leech":
+            for a in (30, 150, 270):
+                show("core_leech", (a,), 0.27, 0.50, yaw=8)
+        else:
+            show("core_" + c, range(0, 360, 60) if c == "overdrive" else (30, 150, 270))
+        shoot(f"core_{c}_{seat}")
+    for r in RINGS:
         for n in ("chassis", "ringgear", "sun"):
             show(n)
         show("planet", (0, 120, 240), SUN + PLANET); show("ram", third); show("ring_" + r, third); shoot(f"ring_{r}_{seat}")

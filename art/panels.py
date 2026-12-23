@@ -15,7 +15,7 @@ from mathutils import Matrix
 
 argv = sys.argv[sys.argv.index("--") + 1:]
 out, what = os.path.abspath(argv[0]), argv[1] if len(argv) > 1 else "all"
-NAME = argv[2] if len(argv) > 2 else "RIPCORE"
+NAME = (argv[2] if len(argv) > 2 else "LET IT RIP").split()
 FONT = argv[3] if len(argv) > 3 else ""
 os.makedirs(out, exist_ok=True)
 bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -129,11 +129,11 @@ if what in ("all", "bolt"):
     p = Part("bolt"); hexbolt(p, 0, 0, 0, 0.062, STEEL, 0.092); o = p.build(); look_down(0.2); shoot("bolt", [o], palette(rust=0.45), (160, 160), 96); clear([o])
 
 
-def letters(text, font):
+def letters(text, font, size=2.0):
     c = bpy.data.curves.new("name", "FONT"); c.body = text; c.align_x, c.align_y = "CENTER", "CENTER"
     if font:
         c.font = bpy.data.fonts.load(font)
-    c.size = 2.0; c.extrude = 0.075; c.bevel_depth = 0.014; c.bevel_resolution = 0; c.space_character = 1.04
+    c.size = size; c.extrude = 0.075; c.bevel_depth = 0.014; c.bevel_resolution = 0; c.space_character = 1.04
     o = bpy.data.objects.new("name", c); scene.collection.objects.link(o); bpy.context.view_layer.update()
     me = bpy.data.meshes.new_from_object(o.evaluated_get(bpy.context.evaluated_depsgraph_get())); bpy.data.objects.remove(o)
     m = bpy.data.objects.new("letters", me); scene.collection.objects.link(m)
@@ -147,11 +147,21 @@ def letters(text, font):
     return m
 
 
-# The name, cut from plate and bolted to two rails.
+# The name, cut from plate and bolted to two rails: the last word full height, the others stacked beside it.
 if what in ("all", "sign"):
-    t = letters(NAME, FONT); xs = [v.co.x for v in t.data.vertices]; ys = [v.co.y for v in t.data.vertices]
-    cx, cy = (min(xs) + max(xs)) / 2, (min(ys) + max(ys)) / 2; half, tall = (max(xs) - min(xs)) / 2, (max(ys) - min(ys)) / 2
-    t.location = (-cx, -cy, 0.30)
+    def box(o):
+        xs, ys = [v.co.x for v in o.data.vertices], [v.co.y for v in o.data.vertices]
+        return min(xs), max(xs), min(ys), max(ys)
+    big = letters(NAME[-1], FONT); x0, x1, y0, y1 = box(big); tall = (y1 - y0) / 2; gap = 0.17
+    rows = NAME[:-1]; each = (2 * tall - gap * (len(rows) - 1)) / max(1, len(rows)); small = []
+    for text in rows:
+        o = letters(text, FONT); a, b, c, d = box(o); bpy.data.objects.remove(o)
+        small.append(letters(text, FONT, 2.0 * each / (d - c)))
+    wide = max((box(o)[1] - box(o)[0] for o in small), default=0); full = wide + (0.26 if small else 0) + x1 - x0; half = full / 2
+    big.location = (half - x1, -(y0 + y1) / 2, 0.30)
+    for k, o in enumerate(small):
+        a, b, c, d = box(o); o.location = (-half + wide - b, tall - k * (each + gap) - d, 0.30)
+    t = [big] + small
     p = Part("rails")
     for k, y in enumerate((tall * 0.52, -tall * 0.52)):
         a, b = -half - (0.22 if k else 0.34), half + (0.40 if k else 0.20)
@@ -167,4 +177,5 @@ if what in ("all", "sign"):
     cam.data.type = "PERSP"; cam.data.lens = 85; d = w * 85 / 36 * 1.02; cam.location = (-0.10 * d, -0.20 * d, d * 0.97)
     back = (cam.location - Vector((0, 0, 0.12))).normalized(); side = Vector((0, 1, 0)).cross(back).normalized()
     cam.rotation_euler = Matrix((side, back.cross(side), back)).transposed().to_euler()
-    shoot("sign", [o, t], m, (2000, round(2000 * h / w)), 128)
+    dress([big], deepen(palette(paint="d08c08", rust=0.50), 0.020)); dress([o] + small, m)
+    cycles((2000, round(2000 * h / w)), 128, os.path.join(out, "sign.png")); bpy.ops.render.render(write_still=True); print("CARD sign", flush=True)
