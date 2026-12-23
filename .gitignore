@@ -1,0 +1,10 @@
+node_modules/
+dist/
+.wrangler/
+.vercel/
+.env*
+*.tsbuildinfo
+__pycache__/
+art/build/
+test-results/
+docs/media/*.mp4
