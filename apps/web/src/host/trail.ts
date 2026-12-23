@@ -13,7 +13,7 @@ export class FireTrail {
   private info = new Float32Array(COUNT * 2 * 3);
   private amount = 0;
 
-  constructor(tile: THREE.Texture) {
+  constructor(tile: THREE.Texture, tint: [number, number, number]) {
     const g = new THREE.BufferGeometry();
     g.setAttribute("position", new THREE.BufferAttribute(this.pos, 3).setUsage(THREE.DynamicDrawUsage));
     g.setAttribute("aInfo", new THREE.BufferAttribute(this.info, 3).setUsage(THREE.DynamicDrawUsage));
@@ -22,10 +22,10 @@ export class FireTrail {
     g.setIndex(index);
     this.mesh = new THREE.Mesh(g, new THREE.ShaderMaterial({
       ...premultiplied, side: THREE.DoubleSide,
-      uniforms: { uTile: { value: tile }, uTime: { value: 0 }, uAmount: { value: 0 } },
+      uniforms: { uTile: { value: tile }, uTint: { value: new THREE.Vector3(...tint) }, uTime: { value: 0 }, uAmount: { value: 0 } },
       vertexShader: "attribute vec3 aInfo; varying vec3 vK; void main() { vK = aInfo; gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.0); }",
       fragmentShader: /* glsl */ `
-        uniform sampler2D uTile; uniform float uTime, uAmount; varying vec3 vK;
+        uniform sampler2D uTile; uniform vec3 uTint; uniform float uTime, uAmount; varying vec3 vK;
         void main() {
           float age = vK.x, v = vK.y;
           // Pinned to the ground it passed over, then drifting and curling as it burns out.
@@ -38,8 +38,8 @@ export class FireTrail {
           float body = (1.0 - v * v) * pow(1.0 - age, 0.8) * smoothstep(0.0, 0.05, age);
           float f = (body * 1.35 - n * 1.02) * uAmount;
           float d = smoothstep(0.0, 0.22, f), h = smoothstep(0.02, 0.62, f);
-          vec3 c = mix(vec3(0.62, 0.07, 0.008), vec3(2.3, 0.72, 0.09), smoothstep(0.0, 0.5, h));
-          c = mix(c, vec3(3.0, 1.75, 0.55), smoothstep(0.55, 1.0, h));
+          vec3 c = mix(uTint * uTint * 0.09, uTint * 0.8, smoothstep(0.0, 0.5, h));
+          c = mix(c, uTint + 0.5, smoothstep(0.55, 1.0, h));
           gl_FragColor = vec4(c * d, d * 0.85);
         }`,
     }));

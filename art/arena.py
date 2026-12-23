@@ -153,8 +153,9 @@ shade(A[0], A[:3], 0.9, 0.01); shade(A[1], A[:3], 0.5, 0.01); shade(A[2], A[1:3]
 print("ARENA triangles", {o.name: sum(len(p.vertices) - 2 for p in o.data.polygons) for o in A})
 
 # ---- reflections: the pit as seen from where the blades are
-mats = palette("6d1a12", "ff2a1a", 0.6); dress(A, mats)
-white, red = glow("striplight", "eef3ff", 26), glow("redlamp", "ff1c10", 14)
+# Cool silver-blue, matching PIT in apps/web/src/host/steel.ts
+mats = palette("1d4470", "7fc4ff", 0.12); mats[STEEL] = worn("steel", "6c7d91", 1, 0.45, 0.12); mats[IRON] = worn("iron", "5a6b80", 1, 0.55, 0.12); mats[HAZARD] = worn("hazard", "a9b8c8", 0, 0.5, 0.1, True); dress(A, mats)
+white = glow("striplight", "eef3ff", 26)
 A[3].data.materials.clear(); A[3].data.materials.append(white); A[3].data.materials.append(mats[IRON])
 uv = A[3].data.uv_layers["surface"].data
 for q in A[3].data.polygons:
@@ -162,7 +163,7 @@ for q in A[3].data.polygons:
 A[4].hide_render = True
 w = bpy.data.worlds.new("w"); scene.world = w; w.use_nodes = True
 b = w.node_tree.nodes.get("Background") or w.node_tree.nodes.new("ShaderNodeBackground"); b.inputs[0].default_value = rgb("2a3342"); b.inputs[1].default_value = 0.25
-lamp((-7, -7, 4.5), 700, "ffb070", 2.5, 2.5, (0, 0, 0)); lamp((8, 5, 5), 500, "9cc4ff", 2.5, 2.5, (0, 0, 0))
+lamp((-7, -7, 4.5), 620, "e9f1ff", 2.5, 2.5, (0, 0, 0)); lamp((8, 5, 5), 500, "9cc4ff", 2.5, 2.5, (0, 0, 0))
 cam = camera((0, 0, 0.9), (0, 5, 0.9), 50); cam.data.type = "PANO"
 cam.data.panorama_type = "EQUIRECTANGULAR"
 cam.rotation_euler = (math.pi / 2, 0, -math.pi / 2)

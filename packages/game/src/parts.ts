@@ -64,12 +64,16 @@ export const ELEMENTS: Record<ElementId, Info & { color: string; hot: string }> 
   frost: { name: "Frost", line: "Big hits make rivals sluggish", color: "#7cc6ff", hot: "#eaf7ff" },
 };
 
-/** `hex` paints the 3D blade, `ui` is light and text on black, `plate` is painted metal on a page and `mark` is lettering on it. */
+/**
+ * In the pit, colour only ever says who. These four stay apart from each other and from the silver-blue floor,
+ * for colour-blind players too. `hex` paints the 3D blade, `ui` is light and text on black, `plate` is painted
+ * metal on a page and `mark` is lettering on it.
+ */
 export const PLAYER_COLORS = [
-  { name: "Red", hex: "#a51c12", ui: "#e2402c", plate: "#b0301c", mark: "#f3ebdc" },
-  { name: "Blue", hex: "#1c4b98", ui: "#4f8df0", plate: "#2c4e94", mark: "#f3ebdc" },
-  { name: "Yellow", hex: "#c78a10", ui: "#f0b429", plate: "#d99a26", mark: "#17120e" },
-  { name: "White", hex: "#c9c6bb", ui: "#e9e6da", plate: "#cdc0ab", mark: "#17120e" },
+  { name: "Red", hex: "#d2120a", ui: "#ff4a36", plate: "#c4211a", mark: "#fff3e2" },
+  { name: "Yellow", hex: "#ffb400", ui: "#ffcc20", plate: "#f0b41c", mark: "#17120e" },
+  { name: "Green", hex: "#0cb060", ui: "#2ee08d", plate: "#22b371", mark: "#06140d" },
+  { name: "Purple", hex: "#6a1fd0", ui: "#ad78ff", plate: "#7836c8", mark: "#fbf4ff" },
 ] as const;
 
 export const STARTERS: { name: string; line: string; build: Build }[] = [

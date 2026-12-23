@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { ELEMENTS, MAX_SPIN, type Blade, type Build, type Finish } from "@ripcore/game";
+import { MAX_SPIN, type Blade, type Build, type Finish } from "@ripcore/game";
 import type { Assets } from "./assets.ts";
 import type { Debris } from "./debris.ts";
 import { steelMaterial, type Steel } from "./steel.ts";
@@ -36,7 +36,7 @@ const blurShader = {
       float rim = smoothstep(0.84, 0.90, r) * (1.0 - smoothstep(1.02, 1.17, r));
       float bands = 0.35 + 0.65 * n1(r * 46.0);
       float sweep = pow(0.5 + 0.5 * cos(a * 3.0), 2.0);
-      vec3 c = mix(uPaint * 0.55, vec3(0.42, 0.43, 0.45), n1(r * 31.0 + 7.0) * 0.8);
+      vec3 c = mix(uPaint * 0.85, vec3(0.55, 0.57, 0.60), n1(r * 31.0 + 7.0) * 0.35);
       float al = rim * bands * (0.30 + 0.55 * sweep) * uAmount;
       gl_FragColor = vec4(c * al, al);
     }`,
@@ -57,14 +57,14 @@ const gaugeShader = {
     void main() {
       float r = length(vP), t = atan(vP.x, vP.y) / 6.28318 + 0.5;
       float px = fwidth(r) * 1.2;
-      float track = smoothstep(px, 0.0, abs(r - 1.40) - 0.085);
-      float outer = smoothstep(px, 0.0, abs(r - 1.40) - 0.055);
+      float track = smoothstep(px, 0.0, abs(r - 1.42) - 0.135);
+      float outer = smoothstep(px, 0.0, abs(r - 1.42) - 0.095);
       float cut = fwidth(t);
       float live = 1.0 - smoothstep(uSpin - cut, uSpin + cut, t);
       float blink = mix(1.0, 0.45 + 0.55 * step(0.0, sin(uTime * 14.0)), uLow);
       // Lost spin stays visible as an empty black track, so a glance is enough.
-      vec3 c = uInk * outer * live * 0.85 * blink;
-      float a = max(track * 0.62, outer * live * 0.95) * uShow;
+      vec3 c = uInk * outer * live * blink;
+      float a = max(track * 0.72, outer * live) * uShow;
       gl_FragColor = vec4(c * uShow, a);
     }`,
 };
@@ -72,13 +72,15 @@ const gaugeShader = {
 export interface Look {
   paint: string;
   ink: string;
+  ring: string;
   seed: number;
 }
 
 export class BladeModel {
   group = new THREE.Group();
   metal: Steel;
-  element: THREE.Color;
+  /** The same wear and light on parts that are painted all over. */
+  private body_: Steel;
   /** World position, a little above the floor. */
   at = new THREE.Vector3();
   turn = 0;
@@ -118,12 +120,15 @@ export class BladeModel {
 
   constructor(assets: Assets, readonly build: Build, look: Look, private debris?: Debris) {
     const p = assets.parts;
-    this.metal = steelMaterial(assets.tile, { paint: look.paint, scale: 0.62, seed: look.seed, bump: 0.011, wear: 0.15 });
-    this.element = new THREE.Color(ELEMENTS[build.element].color);
-    const e = this.element;
-    this.metal.u.uGlow.value.setRGB(e.r ** 1.7, e.g ** 1.7, e.b ** 1.7).multiplyScalar(1.15);
+    const make = { paint: look.paint, scale: 0.62, seed: look.seed, bump: 0.011, wear: 0.15 };
+    this.metal = steelMaterial(assets.tile, make);
+    this.body_ = steelMaterial(assets.tile, { ...make, body: true });
+    Object.assign(this.body_.u, this.metal.u);
+    const e = new THREE.Color(look.ink);
+    this.metal.u.uGlow.value.setRGB(e.r ** 1.4, e.g ** 1.4, e.b ** 1.4).multiplyScalar(1.3);
+    const painted = /^(chassis|hub|disc_|ram|core_wild)/;
     const add = (name: string, a = 0, at?: THREE.Vector3, into: THREE.Object3D = this.spinner) => {
-      const m = new THREE.Mesh(p[name], this.metal);
+      const m = new THREE.Mesh(p[name], painted.test(name) ? this.body_ : this.metal);
       m.rotation.y = a;
       if (at) m.position.copy(at);
       m.castShadow = true;
@@ -175,7 +180,7 @@ export class BladeModel {
     this.gauge = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 3.2, 14, 14).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({
       ...gaugeShader, transparent: true, depthWrite: false,
       blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
-      uniforms: { uAt: { value: this.at }, uInk: { value: new THREE.Color(look.ink) }, uSpin: { value: 1 }, uShow: { value: 0 }, uTime: { value: 0 }, uLow: { value: 0 } },
+      uniforms: { uAt: { value: this.at }, uInk: { value: new THREE.Color(look.ring) }, uSpin: { value: 1 }, uShow: { value: 0 }, uTime: { value: 0 }, uLow: { value: 0 } },
     }));
     this.gauge.frustumCulled = false;
     this.gauge.renderOrder = 1;
@@ -188,7 +193,7 @@ export class BladeModel {
     this.leanX.s += z * power * 7;
     this.leanZ.s -= x * power * 7;
     this.wobble = Math.min(1, this.wobble + power * 0.75);
-    this.flash = Math.max(this.flash, power * 0.9);
+    this.flash = Math.max(this.flash, power * 0.5);
     this.jolt.set((Math.random() - 0.5) * power * 0.06, (Math.random() - 0.5) * power * 0.06);
   }
 
@@ -296,7 +301,7 @@ export class BladeModel {
     this.flash *= Math.exp(-dt * 16);
     const u = this.metal.u;
     // Even a fresh blade has been through a few fights.
-    u.uWear.value = 0.45 + 0.55 * s.wear;
+    u.uWear.value = 0.12 + 0.6 * s.wear;
     u.uSpin.value = s.spin;
     u.uHeat.value = this.build.core === "overdrive" && s.active ? 1 : this.heat * 0.6;
     u.uFrost.value = this.frost * 0.66;
@@ -362,7 +367,7 @@ export class BladeModel {
       v.y = 0;
       v.normalize().multiplyScalar(2.5 + Math.random() * 6);
       v.add(new THREE.Vector3(vx * 0.35, 4 + Math.random() * 7, vz * 0.35));
-      this.debris.throw(m, this.metal, v, 9);
+      this.debris.throw(m, m.material as Steel, v, 9);
     }
     this.group.visible = false;
     this.gauge.visible = false;
@@ -376,5 +381,6 @@ export class BladeModel {
     this.gauge.geometry.dispose();
     this.gauge.material.dispose();
     this.metal.dispose();
+    this.body_.dispose();
   }
 }

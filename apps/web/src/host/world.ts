@@ -73,8 +73,8 @@ export class World {
     this.renderer.toneMappingExposure = 0.95;
     this.renderer.shadowMap.enabled = true;
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
-    this.scene.background = new THREE.Color("#05060a");
-    this.scene.fog = new THREE.Fog("#07080c", 24, 46);
+    this.scene.background = new THREE.Color("#04070c");
+    this.scene.fog = new THREE.Fog("#070b12", 24, 46);
 
     this.sun = new THREE.SpotLight("#eef2ff", 760, 40, 0.75, 0.55, 2);
     this.sun.position.set(-2.5, 15, 5);
@@ -144,7 +144,7 @@ export class World {
     const m = new THREE.Matrix4();
     const q = new THREE.Quaternion();
     const c = new THREE.Color();
-    const tones = ["#2a2622", "#1d2230", "#3a2620", "#24221f", "#30302e", "#1a1c22", "#4a2f22", "#26303a"];
+    const tones = ["#1c2430", "#1d2230", "#242c38", "#1a212b", "#2a333f", "#161b24", "#303a48", "#26303a"];
     spots.forEach(([a, r, y], i) => {
       const s = 0.85 + Math.random() * 0.3;
       q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI / 2 + a);

@@ -7,6 +7,8 @@ import { Fx } from "./fx.ts";
 import { World, bowl } from "./world.ts";
 
 const PITCH = 0.98;
+/** Floor rings, deeper than the page colours, because the film look pales anything bright. */
+const RING = ["#f0190a", "#ffb000", "#00c25c", "#7d2cf5"];
 const arrowShader = {
   vertexShader: /* glsl */ `
     uniform vec3 uFrom; uniform float uTurn; varying vec2 vP;
@@ -74,10 +76,10 @@ export class Stage {
     if (old?.key === key) return old;
     if (old) this.drop(id);
     const c = PLAYER_COLORS[id];
-    const model = new BladeModel(this.assets, seat.build, { paint: c.hex, ink: c.ui, seed: id * 1.7 + 0.4 }, this.debris);
+    const model = new BladeModel(this.assets, seat.build, { paint: c.hex, ink: c.ui, ring: RING[id], seed: id * 1.7 + 0.4 }, this.debris);
     const arrow = new THREE.Mesh(new THREE.PlaneGeometry(6, 1.4, 20, 2).rotateX(-Math.PI / 2).translate(3, 0, 0), new THREE.ShaderMaterial({
       ...arrowShader, transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor,
-      uniforms: { uFrom: { value: new THREE.Vector3() }, uTurn: { value: 0 }, uInk: { value: new THREE.Color(c.ui) }, uTime: { value: 0 }, uShow: { value: 0 } },
+      uniforms: { uFrom: { value: new THREE.Vector3() }, uTurn: { value: 0 }, uInk: { value: new THREE.Color(RING[id]) }, uTime: { value: 0 }, uShow: { value: 0 } },
     }));
     arrow.frustumCulled = false;
     arrow.renderOrder = 2;
