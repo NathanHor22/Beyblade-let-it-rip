@@ -64,11 +64,12 @@ export const ELEMENTS: Record<ElementId, Info & { color: string; hot: string }> 
   frost: { name: "Frost", line: "Big hits make rivals sluggish", color: "#7cc6ff", hot: "#eaf7ff" },
 };
 
+/** `hex` paints the 3D blade, `ui` is light and text on black, `plate` is painted metal on a page and `mark` is lettering on it. */
 export const PLAYER_COLORS = [
-  { name: "Red", hex: "#a51c12", ui: "#e2402c" },
-  { name: "Blue", hex: "#1c4b98", ui: "#4f8df0" },
-  { name: "Yellow", hex: "#c78a10", ui: "#f0b429" },
-  { name: "White", hex: "#c9c6bb", ui: "#e9e6da" },
+  { name: "Red", hex: "#a51c12", ui: "#e2402c", plate: "#b0301c", mark: "#f3ebdc" },
+  { name: "Blue", hex: "#1c4b98", ui: "#4f8df0", plate: "#2c4e94", mark: "#f3ebdc" },
+  { name: "Yellow", hex: "#c78a10", ui: "#f0b429", plate: "#d99a26", mark: "#17120e" },
+  { name: "White", hex: "#c9c6bb", ui: "#e9e6da", plate: "#cdc0ab", mark: "#17120e" },
 ] as const;
 
 export const STARTERS: { name: string; line: string; build: Build }[] = [

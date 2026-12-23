@@ -5,7 +5,7 @@ import { Game, type SeatPlate, type View } from "./game.ts";
 import "./host.css";
 import { Stage } from "./stage.ts";
 
-const ink = (seat: number) => ({ "--seat": PLAYER_COLORS[seat]?.ui ?? "#ebe3d3" }) as CSSProperties;
+const ink = (seat: number) => ({ "--seat": PLAYER_COLORS[seat]?.ui ?? "#ebe3d3", "--paint": PLAYER_COLORS[seat]?.plate, "--mark": PLAYER_COLORS[seat]?.mark }) as CSSProperties;
 
 /** Keeps a keyboard or TV remote on a useful button, without pulling it off one that is in use. */
 function useFocus(on = true) {
@@ -86,7 +86,7 @@ export default function Host() {
       {inPit && view.phase === "lobby" && <Lobby game={game} view={view} />}
       {inPit && view.phase !== "lobby" && <Hud game={game} view={view} />}
       {inPit && (view.phase === "roundEnd" || view.phase === "matchEnd") && <Result game={game} view={view} />}
-      {inPit && view.line === "lost" && <p className="lost" role="status">Connection dropped. Reconnecting…</p>}
+      {inPit && view.line === "lost" && <p className="lost painted" role="status">Connection dropped. Reconnecting…</p>}
       <button ref={gear} className="btn gear" onClick={() => setPanel(!panel)} aria-expanded={panel}>Settings</button>
       {panel && <Panel game={game} view={view} close={close} />}
     </main>
@@ -100,7 +100,7 @@ function Title({ view, loaded, open }: { view: View; loaded: boolean; open: () =
   const go = useFocus(!waiting);
   return (
     <section className="title">
-      <h1>{GAME_NAME}</h1>
+      <h1><img src="/assets/ui/sign.webp" width={1527} height={364} alt={GAME_NAME} /></h1>
       <p>Four rusted blades, one pit. This is the big screen. Your phones are the launchers.</p>
       {view.screen === "error" && <p className="error" role="alert">{view.error}</p>}
       <button ref={go} className="btn main" onClick={open} disabled={waiting}>
@@ -113,7 +113,7 @@ function Title({ view, loaded, open }: { view: View; loaded: boolean; open: () =
 function Lobby({ game, view }: { game: Game; view: View }) {
   const url = `${location.origin}/j/${view.code}`;
   const [qr, setQr] = useState("");
-  useEffect(() => void QRCode.toString(url, { type: "svg", margin: 1, errorCorrectionLevel: "M", color: { dark: "#0d0b0a", light: "#ebe3d3" } }).then(setQr), [url]);
+  useEffect(() => void QRCode.toString(url, { type: "svg", margin: 2, errorCorrectionLevel: "M", color: { dark: "#0d0b0a", light: "#ebe3d3" } }).then(setQr), [url]);
   const people = view.seats.filter((s) => s && !s.bot);
   const waiting = view.seats.filter((s) => s && !s.ready).map((s) => s!.name);
   const filled = view.seats.filter(Boolean).length;
@@ -123,14 +123,14 @@ function Lobby({ game, view }: { game: Game; view: View }) {
   const add = useFocus(!ready && filled < 4);
   return (
     <section className="lobby">
-      <div className="join">
-        <h2>Scan to join</h2>
+      <div className="join panel-metal">
+        <h2 className="sprayed whole">Scan to join</h2>
         <div className="qr" role="img" aria-label={`QR code for ${url}`} dangerouslySetInnerHTML={{ __html: qr }} />
         <p className="where">or open <b>{location.host}</b> and enter</p>
-        <p className="code display">{view.code}</p>
+        <p className="code">{[...view.code].map((c, i) => <span key={i} className="painted">{c}</span>)}</p>
       </div>
       <div className="roster">
-        {view.seats.map((s, i) => (s ? <Plate key={i} s={s} /> : <div key={i} className="plate empty"><b className="who">Open seat</b><span>Scan the code</span></div>))}
+        {view.seats.map((s, i) => (s ? <Plate key={i} s={s} /> : <div key={i} className="plate painted empty"><i className="badge painted" /><b className="who painted"><span className="sprayed">Open seat</span></b><span>Scan the code</span></div>))}
       </div>
       <div className="go">
         <p role="status">{hint}</p>
@@ -144,8 +144,9 @@ function Lobby({ game, view }: { game: Game; view: View }) {
 
 function Plate({ s }: { s: SeatPlate }) {
   return (
-    <div className={`plate ${s.ready ? "is-ready" : ""}`} style={ink(s.id)}>
-      <b className="who">{s.name}</b>
+    <div className={`plate painted ${s.ready ? "is-ready" : ""}`} style={{ ...ink(s.id), "--len": Math.max(8, s.name.length) } as CSSProperties}>
+      <i className="badge painted"><i className={`lamp ${s.ready && s.here ? "on" : ""}`} /></i>
+      <b className="who painted"><span className="sprayed">{s.name}</span></b>
       <span>{s.build}</span>
       <em>{!s.here ? "Lost signal" : s.bot ? "Bot" : s.ready ? "Ready" : "Building"}</em>
     </div>
@@ -201,13 +202,13 @@ function Hud({ game, view }: { game: Game; view: View }) {
   const stake = view.overtime ? "overtime" : view.tied ? "tie-break: whoever leads after this wins" : close ? "match point" : `first to ${view.target}`;
   return (
     <section className="hud">
-      <p className="round">Round {view.round}, {stake}</p>
+      <p className="round painted">Round {view.round}, {stake}</p>
       {view.seats.map((s, i) => s && <Corner key={i} s={s} view={view} plate={(el) => void (plates.current[i] = el)} />)}
-      {view.count !== null && <p key={view.count} className={`count display ${view.count ? "" : "rip"}`}>{view.count || "Rip!"}</p>}
-      {view.phase === "countdown" && <p className="cue">Tilt to aim. Yank on <b>Rip</b></p>}
+      {view.count !== null && <p key={view.count} className={`count ${view.count ? "" : "rip"}`}>{view.count || "Rip!"}</p>}
+      {view.phase === "countdown" && <p className="cue painted">Tilt to aim. Yank on <b>Rip</b></p>}
       <div className="calls" aria-live="polite">
         {view.callouts.map((c) => (
-          <p key={c.id}>
+          <p key={c.id} className="painted">
             {c.by && <b className="display" style={ink(c.by.seat)}>{c.by.name}</b>}
             <span className="display">{c.text}</span>
             {c.on && <b className="display" style={ink(c.on.seat)}>{c.on.name}</b>}
@@ -236,17 +237,17 @@ function Result({ game, view }: { game: Game; view: View }) {
   const again = useFocus(over);
   return (
     <section className="result" style={ink(alone)}>
-      <h2>{standing(view, table)}</h2>
+      <h2 className="sprayed whole">{standing(view, table)}</h2>
       <p>{last ? `${last.name} outlasted everyone this round.` : "Nobody was left spinning."}{!over && view.tied && " Tie-break next: whoever leads after it wins."}</p>
       <ol>
         {table.map((s) => (
-          <li key={s.id} style={ink(s.id)}>
-            <span className="who">{s.name}{s.next && !over && <em>{s.next} takes over next</em>}</span>
-            <span className="pips" style={{ "--n": view.target } as CSSProperties} role="img" aria-label={`${s.score} of ${view.target} points`}>
-              {Array.from({ length: view.target }, (_, k) => <i key={k} className={k < s.score - s.gain ? "on" : k < s.score ? "on new" : ""} style={{ "--k": k - s.score + s.gain } as CSSProperties} />)}
+          <li key={s.id} className="painted" style={{ ...ink(s.id), "--len": Math.max(8, s.name.length) } as CSSProperties}>
+            <b className="painted" aria-label={`${s.score} points`}><span className="sprayed">{s.score}</span></b>
+            <span className="who"><span className="sprayed">{s.name}</span>{s.next && !over && <em>{s.next} takes over next</em>}</span>
+            <span className="pips channel" style={{ "--n": view.target } as CSSProperties} role="img" aria-label={`${s.score} of ${view.target} points`}>
+              {Array.from({ length: view.target }, (_, k) => <i key={k} className={`lamp ${k < s.score - s.gain ? "on" : k < s.score ? "on new" : ""}`} style={{ "--k": k - s.score + s.gain } as CSSProperties} />)}
             </span>
             <span className="gain display">{s.gain ? `+${s.gain}` : ""}</span>
-            <b className="display">{s.score}</b>
           </li>
         ))}
       </ol>
@@ -258,11 +259,11 @@ function Result({ game, view }: { game: Game; view: View }) {
 function Panel({ game, view, close }: { game: Game; view: View; close: () => void }) {
   const s = game.settings;
   return (
-    <aside className="panel" aria-label="Settings">
-      <h2>Settings</h2>
+    <aside className="panel panel-metal" aria-label="Settings">
+      <h2 className="sprayed whole">Settings</h2>
       <label>
         Volume
-        <input autoFocus type="range" min={0} max={1} step={0.05} value={s.volume} onChange={(e) => game.apply({ ...s, volume: Number(e.target.value) })} />
+        <input autoFocus type="range" min={0} max={1} step={0.05} value={s.volume} style={{ "--fill": `${s.volume * 100}%` } as CSSProperties} onChange={(e) => game.apply({ ...s, volume: Number(e.target.value) })} />
       </label>
       <label className="tick">
         <input type="checkbox" checked={s.calm} onChange={(e) => game.apply({ ...s, calm: e.target.checked })} />

@@ -6,7 +6,12 @@
   --bone: #ebe3d3;
   --ash: #a89f91;
   --rust: #c2401f;
-  --hazard: #e6a41c;
+  --hazard: #e0a028;
+  --enamel: #1c1815;
+  --stamp: #1b1203;
+  /* One unit of the Blender kit (art/panels.py). Each screen sets its own size, so bolts and trim stay in scale. */
+  --unit: 88px;
+  --edge: url("/assets/ui/edge.webp") 36 / calc(var(--unit) * 0.16) repeat;
   --logo: "Big Shoulders Stencil", "Barlow Condensed", sans-serif;
   --display: "Big Shoulders", "Barlow Condensed", sans-serif;
   --body: "Barlow Condensed", system-ui, sans-serif;
@@ -45,38 +50,103 @@ h2,
   line-height: 0.9;
   text-transform: uppercase;
 }
+
+/* Painted steel. The picture holds only the damage, so --face can be any colour.
+   --cover is how much of that damage is painted over: words need a quiet plate, a block of colour does not. */
+.painted,
 .btn {
-  border: 2px solid var(--line);
-  background: var(--iron-2);
-  color: var(--bone);
+  --cover: 68%;
+  border: 2px solid transparent;
+  border-image: var(--edge);
+  border-radius: calc(var(--unit) * 0.045);
+  background:
+    linear-gradient(color-mix(in srgb, var(--face, var(--enamel)) var(--cover), transparent) 0 0),
+    url("/assets/ui/wear.webp") var(--at, 0 0) / calc(var(--unit) * 4.8) var(--face, var(--enamel)) border-box;
+  color: var(--on, var(--bone));
+}
+/* A bare iron panel in a bolted steel frame. */
+.panel-metal {
+  border: calc(var(--unit) * 0.13) solid transparent;
+  border-image: url("/assets/ui/frame.webp") 108 / calc(var(--unit) * 0.6) repeat;
+  background: url("/assets/ui/sheet.webp") 0 0 / calc(var(--unit) * 6) var(--iron) border-box;
+  box-shadow: inset 0 0 calc(var(--unit) * 0.35) rgb(0 0 0 / 0.75), 0 calc(var(--unit) * 0.08) calc(var(--unit) * 0.3) rgb(0 0 0 / 0.6);
+}
+/* The steel channel that lamps sit in. */
+.channel {
+  border: calc(var(--unit) * 0.075) solid transparent;
+  border-image: url("/assets/ui/slot.webp") 27 / calc(var(--unit) * 0.12) repeat;
+  background: #0b0908 border-box;
+}
+/* Lettering sprayed through a stencil and scuffed since. */
+.sprayed {
+  font-family: var(--logo);
+  font-weight: 800;
+  text-transform: uppercase;
+  line-height: 1;
+  mask: url("/assets/ui/chips.webp") 0 0 / calc(var(--unit) * 4) auto, linear-gradient(rgb(0 0 0 / 0.5) 0 0);
+}
+/* Headlines keep whole letters. The stencil cuts through N and W badly at a glance. */
+.sprayed.whole {
+  font-family: var(--display);
+}
+/* A bulb behind coloured glass. */
+.lamp {
+  --glass: var(--seat, var(--hazard));
+  background: color-mix(in srgb, var(--glass) 26%, #0a0706);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.12);
+}
+.lamp.on {
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--glass) 42%, #fff), color-mix(in srgb, var(--glass) 82%, #fff) 70%, var(--glass));
+  box-shadow: 0 0 calc(var(--unit) * 0.12) color-mix(in srgb, var(--glass) 70%, transparent);
+}
+
+.btn {
+  --face: #3b3632;
+  --cover: 55%;
+  position: relative;
   padding: 0.5em 1em;
-  border-radius: 4px;
   font-weight: 600;
-  transition: background 0.12s, transform 0.08s;
+  box-shadow: 0 calc(var(--unit) * 0.035) calc(var(--unit) * 0.09) rgb(0 0 0 / 0.65);
+  transition: background-color 0.12s, box-shadow 0.08s, filter 0.08s;
 }
+.btn:nth-of-type(2n) { --at: 31% 57%; }
+.btn:nth-of-type(3n) { --at: 73% 22%; }
+.btn:nth-of-type(4n) { --at: 12% 84%; }
 .btn:hover:not(:disabled) {
-  background: #37302b;
+  --face: #524b45;
 }
-.btn:active {
-  transform: translateY(2px);
+/* Pushed in: the shadow under the plate goes, the plate itself stays put. */
+.btn:active:not(:disabled) {
+  filter: brightness(0.82);
+  box-shadow: inset 0 calc(var(--unit) * 0.03) calc(var(--unit) * 0.1) rgb(0 0 0 / 0.6);
 }
 .btn.main {
-  background: var(--hazard);
-  border-color: #ffcf66;
-  color: #1b1203;
+  --face: var(--hazard);
+  --on: var(--stamp);
+  --cover: 25%;
+  --at: 44% 8%;
+  padding-inline: calc(var(--unit) * 0.42);
   font-family: var(--display);
   font-weight: 800;
   text-transform: uppercase;
 }
-.btn.main:hover:not(:disabled) {
-  background: #f4b838;
+.btn.main::before {
+  content: "";
+  position: absolute;
+  inset: 0 calc(var(--unit) * 0.1);
+  pointer-events: none;
+  background: url("/assets/ui/bolt.webp") left / calc(var(--unit) * 0.2) no-repeat, url("/assets/ui/bolt.webp") right / calc(var(--unit) * 0.2) no-repeat;
 }
-.btn:disabled {
-  background: var(--iron);
-  border-color: var(--iron-2);
-  color: #7d7469;
+.btn.main:hover:not(:disabled) {
+  --face: #f6bc48;
+}
+/* No paint left on it. */
+.btn:disabled,
+.btn.main:disabled {
+  --face: #221f1d;
+  --on: #988d80;
+  --cover: 70%;
   cursor: default;
-  transform: none;
 }
 :focus-visible {
   outline: 3px solid #fff;
