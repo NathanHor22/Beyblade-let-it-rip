@@ -56,7 +56,7 @@ await phones[1].getByRole("navigation").getByRole("button", { name: /^Ring/ }).c
 await phones[1].waitForFunction(() => [...document.images].every((i) => i.complete && i.naturalWidth));
 await phones[1].screenshot({ path: `${out}/3-garage-ring.png` });
 for (const p of phones) await p.getByRole("button", { name: "Ready", exact: true }).click();
-await phones[0].getByText("You're in").waitFor();
+await phones[0].getByText("You're Red").waitFor();
 await screen.getByRole("button", { name: "Add a bot" }).click();
 await screen.waitForTimeout(1500);
 await screen.screenshot({ path: `${out}/4-lobby.png` });
@@ -74,7 +74,49 @@ const swipe = async (p) => {
     setTimeout(() => send("pointerup", 200, 390), 60);
   });
 };
-await screen.waitForFunction(() => window.game.match.phase === "countdown");
+// Hold a direction, as a thumb would.
+const steer = (p, x, y) => p.evaluate(([x, y]) => {
+  const send = (type, a, b) => document.body.dispatchEvent(new PointerEvent(type, { pointerId: 9, clientX: a, clientY: b, bubbles: true }));
+  if (!window.held) send("pointerdown", 200, 400);
+  window.held = true;
+  send("pointermove", 200 + x * 80, 400 - y * 80);
+}, [x, y]);
+
+// New phones get the lesson first. Play it with nothing but phone input.
+const step = () => screen.evaluate(() => window.game.match.lesson?.step ?? "over");
+await screen.waitForFunction(() => window.game.match.lesson?.step === "rip");
+await screen.waitForTimeout(1500);
+await screen.screenshot({ path: `${out}/lesson-1-rip.png` });
+await phones[0].locator(".rip.now").waitFor();
+await Promise.all(phones.map(swipe));
+const learned = [];
+const lessonBegan = Date.now();
+while (Date.now() - lessonBegan < 90_000) {
+  const now = await step();
+  if (now === "over" || now === "points") break;
+  if (learned.at(-1) !== now) {
+    learned.push(now);
+    await screen.waitForTimeout(500);
+    await screen.screenshot({ path: `${out}/lesson-${learned.length}-${now}.png` });
+    await phones[0].screenshot({ path: `${out}/lesson-${learned.length}-${now}-phone.png` });
+  }
+  if (now === "steer") {
+    const ways = await screen.evaluate(() => [0, 1, 2].map((i) => {
+      const to = window.game.match.marker(i);
+      const b = window.game.match.sim.get(i);
+      const l = to ? Math.hypot(to.x - b.x, to.y - b.y) || 1 : 1;
+      return to ? [(to.x - b.x) / l, (to.y - b.y) / l] : [0, 0];
+    }));
+    await Promise.all(phones.map((p, i) => steer(p, ...ways[i])));
+  } else if (now === "dash") for (const p of phones) await p.keyboard.press(" ");
+  else if (now === "special") for (const p of phones) await p.keyboard.press("e");
+  await screen.waitForTimeout(90);
+}
+ok("the lesson teaches every move", learned.join() === "rip,steer,dash,special" && (await step()) === "points", `${learned} in ${((Date.now() - lessonBegan) / 1000).toFixed(0)}s`);
+await screen.waitForTimeout(700);
+await screen.screenshot({ path: `${out}/lesson-5-points.png` });
+await screen.waitForFunction(() => window.game.match.round === 1 && window.game.match.phase === "countdown", null, { timeout: 20_000 });
+ok("round one follows the lesson, bot included", (await screen.evaluate(() => window.game.match.sim.blades.length)) === 4);
 await screen.waitForTimeout(2300);
 await screen.screenshot({ path: `${out}/6-countdown.png` });
 await phones[0].screenshot({ path: `${out}/7-aim.png` });
@@ -89,12 +131,6 @@ ok("every phone's rip counted", s1.ripped.slice(0, 3).every((v) => v > 0.3), JSO
 ok("phones are connected directly", s1.direct.length === 3, JSON.stringify(s1.direct));
 
 // Hold right on phone 0 and check the blade obeys.
-const steer = (p, x, y) => p.evaluate(([x, y]) => {
-  const send = (type, a, b) => document.body.dispatchEvent(new PointerEvent(type, { pointerId: 9, clientX: a, clientY: b, bubbles: true }));
-  if (!window.held) send("pointerdown", 200, 400);
-  window.held = true;
-  send("pointermove", 200 + x * 80, 400 - y * 80);
-}, [x, y]);
 await steer(phones[0], 1, 0);
 await screen.waitForTimeout(250);
 const right = await screen.evaluate(() => window.game.match.sim.get(0).sx);
@@ -155,6 +191,7 @@ while (Date.now() - began < 420_000) {
 }
 const end = await state();
 ok("a match was won", end.phase === "matchEnd", JSON.stringify(end));
+ok("it took three rounds, or more only to break a tie", end.round === 3 || (end.round > 3 && rounds === end.round - 1), `${end.round} rounds in ${((Date.now() - began) / 1000).toFixed(0)}s`);
 await screen.waitForTimeout(1500);
 await screen.screenshot({ path: `${out}/13-champion.png` });
 await phones[0].screenshot({ path: `${out}/14-champion-phone.png` });

@@ -91,6 +91,11 @@ export class World {
     this.composer = new EffectComposer(this.renderer, target);
     this.composer.addPass(new RenderPass(this.scene, this.camera));
     this.bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.34, 0.5, 1.25);
+    // Fifty sparks starting on one spot are hundreds of times brighter than white. Uncapped, their glow hides whole blades.
+    const pick = this.bloom.materialHighPassFilter;
+    const read = "vec4 texel = clamp( texture2D( tDiffuse, vUv ), 0.0, 65504.0 );";
+    if (!pick.fragmentShader.includes(read)) console.error("three changed its bloom shader, so the glow is no longer capped");
+    pick.fragmentShader = pick.fragmentShader.replace(read, `${read} texel.rgb *= min( 1.0, 2.0 / max( 0.001, max( texel.r, max( texel.g, texel.b ) ) ) );`);
     this.composer.addPass(this.bloom);
     this.finish = new ShaderPass(FinishShader);
     this.composer.addPass(this.finish);

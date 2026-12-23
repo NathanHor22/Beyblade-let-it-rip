@@ -1,11 +1,11 @@
-import { MISSED_RIP, GAME_NAME, MAX_SPIN, PLAYER_COLORS } from "@ripcore/game";
+import { MISSED_RIP, GAME_NAME, MAX_SPIN, ROUNDS } from "@ripcore/game";
 import QRCode from "qrcode";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSProperties } from "react";
 import { Game, type SeatPlate, type View } from "./game.ts";
 import "./host.css";
+import { ink } from "./ink.ts";
+import { Lesson } from "./Lesson.tsx";
 import { Stage } from "./stage.ts";
-
-const ink = (seat: number) => ({ "--seat": PLAYER_COLORS[seat]?.ui ?? "#ebe3d3", "--paint": PLAYER_COLORS[seat]?.plate, "--mark": PLAYER_COLORS[seat]?.mark }) as CSSProperties;
 
 /** Keeps a keyboard or TV remote on a useful button, without pulling it off one that is in use. */
 function useFocus(on = true) {
@@ -82,6 +82,7 @@ export default function Host() {
   return (
     <main className={`host ${loaded ? "ready" : ""} at-${inPit ? view.phase : "title"}`}>
       <canvas ref={canvas} aria-hidden="true" />
+      {inPit && (view.phase === "lobby" || view.phase === "countdown" || view.phase === "fight") && <Tags game={game} view={view} />}
       {!inPit && <Title view={view} loaded={loaded} open={() => void game.open()} />}
       {inPit && view.phase === "lobby" && <Lobby game={game} view={view} />}
       {inPit && view.phase !== "lobby" && <Hud game={game} view={view} />}
@@ -95,12 +96,36 @@ export default function Host() {
 
 const toggleFull = () => void (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(() => {}));
 
+/** Everyone's name, in their colour, riding above their own blade. */
+function Tags({ game, view }: { game: Game; view: View }) {
+  const tags = useRef<(HTMLElement | null)[]>([]);
+  useEffect(() => {
+    const move = (stage: Stage) => tags.current.forEach((el, id) => {
+      const at = el && stage.spot(id);
+      if (!el) return;
+      el.style.visibility = at ? "visible" : "hidden";
+      if (at) el.style.transform = `translate(${(Math.min(0.96, Math.max(0.04, at.x)) * innerWidth).toFixed(1)}px, ${(Math.max(0.07, at.y) * innerHeight).toFixed(1)}px)`;
+    });
+    game.drawn.add(move);
+    return () => void game.drawn.delete(move);
+  }, [game]);
+  return (
+    <div className="tags" aria-hidden="true">
+      {view.seats.map((s, i) => s && (
+        <div key={i} ref={(el) => void (tags.current[i] = el)} style={{ ...ink(i), "--len": Math.max(8, s.name.length) } as CSSProperties}>
+          <b className={s.bot ? "bot" : ""}>{s.name}</b>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 function Title({ view, loaded, open }: { view: View; loaded: boolean; open: () => void }) {
   const waiting = !loaded || view.screen === "loading";
   const go = useFocus(!waiting);
   return (
     <section className="title">
-      <h1><img src="/assets/ui/sign.webp" width={1527} height={364} alt={GAME_NAME} /></h1>
+      <h1><img src="/assets/ui/sign.webp" width={1506} height={534} alt={GAME_NAME} /></h1>
       <p>Four rusted blades, one pit. This is the big screen. Your phones are the launchers.</p>
       {view.screen === "error" && <p className="error" role="alert">{view.error}</p>}
       <button ref={go} className="btn main" onClick={open} disabled={waiting}>
@@ -117,7 +142,8 @@ function Lobby({ game, view }: { game: Game; view: View }) {
   const people = view.seats.filter((s) => s && !s.bot);
   const waiting = view.seats.filter((s) => s && !s.ready).map((s) => s!.name);
   const filled = view.seats.filter(Boolean).length;
-  const hint = filled < 2 ? "Needs two blades. Scan in, or add a bot." : waiting.length ? `Waiting for ${waiting.join(" and ")} to tap Ready` : "Everyone is ready";
+  const hint = filled < 2 ? "Needs two blades. Scan in, or add a bot." : waiting.length ? `Waiting for ${waiting.join(" and ")} to tap Ready` 
+    : view.anyNew ? "Ready. New players get a quick lesson first." : "Everyone is ready";
   const ready = view.canStart && !!people.length;
   const start = useFocus(ready);
   const add = useFocus(!ready && filled < 4);
@@ -134,6 +160,7 @@ function Lobby({ game, view }: { game: Game; view: View }) {
       </div>
       <div className="go">
         <p role="status">{hint}</p>
+        <button className="btn" onClick={() => game.learn()} disabled={!view.canLearn}>How to play</button>
         <button ref={add} className="btn" onClick={() => game.addBot()} disabled={filled === 4}>Add a bot</button>
         <button className="btn" onClick={() => game.removeBot()} disabled={!view.seats.some((s) => s?.bot)}>Remove a bot</button>
         <button ref={start} className="btn main" onClick={() => game.start()} disabled={!ready}>Start the fight</button>
@@ -198,13 +225,14 @@ function Hud({ game, view }: { game: Game; view: View }) {
     return () => cancelAnimationFrame(frame);
   }, [game]);
 
-  const close = view.seats.some((s) => s && s.score >= view.target - 1);
-  const stake = view.overtime ? "overtime" : view.tied ? "tie-break: whoever leads after this wins" : close ? "match point" : `first to ${view.target}`;
+  const count = view.count !== null && <p key={view.count} className={`count ${view.count ? "" : "rip"}`}>{view.count || "Rip!"}</p>;
+  if (view.lesson) return <><section className="hud teaching">{count}</section><Lesson game={game} view={view} /></>;
+  const round = view.round > ROUNDS ? "Tie-break: whoever leads after this wins" : view.round === ROUNDS ? "Last round" : `Round ${view.round} of ${ROUNDS}`;
   return (
     <section className="hud">
-      <p className="round painted">Round {view.round}, {stake}</p>
+      <p className="round painted">{round}{view.overtime && ", overtime"}</p>
       {view.seats.map((s, i) => s && <Corner key={i} s={s} view={view} plate={(el) => void (plates.current[i] = el)} />)}
-      {view.count !== null && <p key={view.count} className={`count ${view.count ? "" : "rip"}`}>{view.count || "Rip!"}</p>}
+      {count}
       {view.phase === "countdown" && <p className="cue painted">Tilt to aim. Yank on <b>Rip</b></p>}
       <div className="calls" aria-live="polite">
         {view.callouts.map((c) => (
@@ -235,23 +263,28 @@ function Result({ game, view }: { game: Game; view: View }) {
   const table = view.seats.filter((s): s is SeatPlate => !!s).sort((a, b) => b.score - a.score);
   const alone = over ? view.champion : table[0].score > (table[1]?.score ?? -1) ? table[0].id : -1;
   const again = useFocus(over);
+  // Everybody's rounds side by side, with the ones still to come left dark.
+  const rounds = Array.from({ length: Math.max(ROUNDS, view.round) }, (_, k) => k);
+  const next = view.tied ? "Tie-break next: whoever leads after it wins." : view.round === ROUNDS - 1 ? "Last round next." : `Round ${view.round + 1} of ${ROUNDS} next.`;
   return (
     <section className="result" style={ink(alone)}>
       <h2 className="sprayed">{standing(view, table)}</h2>
-      <p>{last ? `${last.name} outlasted everyone this round.` : "Nobody was left spinning."}{!over && view.tied && " Tie-break next: whoever leads after it wins."}</p>
-      <ol>
+      <p>{last ? `${last.name} outlasted everyone this round.` : "Nobody was left spinning."} {!over && next}</p>
+      <ol style={{ "--n": rounds.length } as CSSProperties}>
         {table.map((s) => (
           <li key={s.id} className="painted" style={{ ...ink(s.id), "--len": Math.max(8, s.name.length) } as CSSProperties}>
             <b className="painted" aria-label={`${s.score} points`}><span className="sprayed cut">{s.score}</span></b>
             <span className="who"><span className="sprayed">{s.name}</span>{s.next && !over && <em>{s.next} takes over next</em>}</span>
-            <span className="pips channel" style={{ "--n": view.target } as CSSProperties} role="img" aria-label={`${s.score} of ${view.target} points`}>
-              {Array.from({ length: view.target }, (_, k) => <i key={k} className={`lamp ${k < s.score - s.gain ? "on" : k < s.score ? "on new" : ""}`} style={{ "--k": k - s.score + s.gain } as CSSProperties} />)}
-            </span>
-            <span className="gain display">{s.gain ? `+${s.gain}` : ""}</span>
+            {rounds.map((k) => (
+              <span key={k} className={`leg channel ${k === view.round - 1 ? "new" : ""} ${s.rounds[k] ? "paid" : ""}`}>
+                <small>{k < ROUNDS ? `Round ${k + 1}` : "Tie-break"}</small>
+                <b className="display">{k < view.round ? (s.rounds[k] ? `+${s.rounds[k]}` : "0") : ""}</b>
+              </span>
+            ))}
           </li>
         ))}
       </ol>
-      {over ? <button ref={again} className="btn main" onClick={() => game.start()}>Back to the lobby</button> : <p>Next round is coming</p>}
+      {over ? <button ref={again} className="btn main" onClick={() => game.start()}>Back to the lobby</button> : null}
     </section>
   );
 }

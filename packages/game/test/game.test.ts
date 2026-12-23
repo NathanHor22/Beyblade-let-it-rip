@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { duel } from "../src/balance.ts";
-import { ARENA, BLADE, GAPS, Match, STARTERS, STEP, Sim, parsePad, type Build, type SimEvent } from "../src/index.ts";
+import { ARENA, BLADE, GAPS, LESSON, Match, ROUNDS, STARTERS, STEP, Sim, parsePad, type Build, type SimEvent } from "../src/index.ts";
 
 const base: Build = { core: "leech", ring: "fang", disc: "balanced", tip: "ball", element: "lightning", dir: 1 };
 const run = (sim: Sim, seconds: number, each?: () => void) => {
@@ -119,22 +119,33 @@ describe("cores", () => {
 });
 
 describe("match", () => {
-  it("plays bots from lobby to a champion", () => {
-    const m = new Match(5);
-    for (let i = 0; i < 4; i++) m.addBot();
-    m.start();
-    for (let i = 0; i < 60 * 1200 && m.phase !== "matchEnd"; i++) {
-      m.tick(1 / 60, 0);
-      if (m.phase === "roundEnd" && m.clock > 3) m.start();
-      m.events.length = 0;
+  it("plays bots through three rounds to a champion, with more only to break a tie", () => {
+    for (let seed = 1; seed < 9; seed++) {
+      const m = new Match(seed);
+      for (let i = 0; i < 4; i++) m.addBot();
+      m.start();
+      for (let i = 0; i < 60 * 1200 && m.phase !== "matchEnd"; i++) {
+        m.tick(1 / 60, 0);
+        if (m.phase === "roundEnd" && m.clock > 3) {
+          expect(m.round < ROUNDS || m.tied).toBe(true);
+          m.start();
+        }
+        m.events.length = 0;
+      }
+      expect(m.phase).toBe("matchEnd");
+      expect(m.round).toBeGreaterThanOrEqual(ROUNDS);
+      const champion = m.seats[m.champion]!;
+      expect(m.players.every((s) => s === champion || s.score < champion.score)).toBe(true);
+      for (const s of m.players) {
+        expect(s.rounds.length).toBe(m.round);
+        expect(s.rounds.reduce((a, b) => a + b, 0)).toBe(s.score);
+      }
     }
-    expect(m.phase).toBe("matchEnd");
-    expect(m.seats[m.champion]!.score).toBeGreaterThanOrEqual(7);
   });
   it("ignores a rip long before GO, accepts one just before, and launches sleepers weakly", () => {
     const m = new Match(5);
-    m.join(0, "A", STARTERS[0].build, true);
-    m.join(1, "B", STARTERS[1].build, true);
+    m.join(0, "A", STARTERS[0].build, true, true);
+    m.join(1, "B", STARTERS[1].build, true, true);
     m.start();
     m.rip(0, 1);
     expect(m.seats[0]!.ripped).toBeNull();
@@ -146,7 +157,7 @@ describe("match", () => {
   });
   it("lets a newcomer take over a bot's seat and points, but only from the next round and once ready", () => {
     const m = new Match(5);
-    m.join(0, "A", base, true);
+    m.join(0, "A", base, true, true);
     m.addBot();
     m.addBot();
     m.start();
@@ -172,11 +183,13 @@ describe("match", () => {
     m.addBot();
     m.addBot();
     m.start();
-    for (const s of m.players) s.score = m.target;
+    for (const s of m.players) s.score = 5;
+    expect(m.tied).toBe(false);
+    m.round = ROUNDS;
     expect(m.tied).toBe(true);
     while (m.phase !== "roundEnd" && m.phase !== "matchEnd") m.tick(1 / 60, 0);
     const paid = m.players.map((s) => s.gain);
-    expect(paid).toEqual(m.players.map((s) => s.score - m.target));
+    expect(paid).toEqual(m.players.map((s) => s.score - 5));
     expect(m.phase === "matchEnd").toBe(paid[0] !== paid[1]);
   });
   it("never shows two blades under one name", () => {
@@ -198,6 +211,84 @@ describe("match", () => {
     m.join(1, "B", base, false);
     m.start();
     expect(m.phase).toBe("lobby");
+  });
+});
+
+describe("lesson", () => {
+  let shown = 0;
+  /** Plays along perfectly until the lesson or `until` stops it. */
+  const follow = (m: Match, until: (m: Match) => boolean) => {
+    const steps: string[] = [];
+    let since = 0;
+    for (let i = 0; i < 60 * 200 && m.lesson && !until(m); i++) {
+      if (steps.at(-1) !== m.lesson.step) {
+        steps.push(m.lesson.step);
+        since = i;
+      }
+      // Long enough to read how a match is won.
+      if (m.lesson.step === "points") shown = (i - since) / 60;
+      for (const s of m.players.filter((p) => !p.bot)) {
+        if (m.phase === "fight") m.rip(s.id, 0.8);
+        const b = m.sim!.get(s.id)!;
+        const at = m.marker(s.id);
+        m.steer(s.id, at ? at.x - b.x : 0, at ? at.y - b.y : 0);
+        if (m.lesson.step === "dash") m.dash(s.id, 1, 0);
+        m.special(s.id);
+      }
+      m.tick(1 / 60, 0);
+      m.events.length = 0;
+    }
+    return steps;
+  };
+  const lobby = (taught: boolean) => {
+    const m = new Match(5);
+    m.join(0, "A", STARTERS[0].build, true, true);
+    m.join(1, "B", STARTERS[1].build, true, taught);
+    m.addBot();
+    return m;
+  };
+  it("runs before the match when someone is new, teaches every move, then starts round one", () => {
+    const m = lobby(false);
+    m.start();
+    expect(m.round).toBe(0);
+    expect(m.sim!.blades.map((b) => b.id)).toEqual([0, 1]);
+    expect(follow(m, () => false)).toEqual(Object.keys(LESSON));
+    expect(shown).toBeGreaterThan(LESSON.points.secs - 0.5);
+    expect(m).toMatchObject({ phase: "countdown", round: 1, lesson: null });
+    expect(m.sim!.blades.length).toBe(3);
+    expect(m.players.every((s) => s.score === 0 && !s.rounds.length)).toBe(true);
+  });
+  it("is left out when everybody knows the moves, or when skipped", () => {
+    const m = lobby(true);
+    m.start();
+    expect(m.lesson).toBeNull();
+    expect(m.round).toBe(1);
+    const n = lobby(false);
+    n.start();
+    n.skip();
+    expect(n).toMatchObject({ round: 1, lesson: null });
+    expect(n.seats[1]!.taught).toBe(true);
+  });
+  it("returns to the lobby when it was asked for there, even for one player alone", () => {
+    const m = new Match(5);
+    m.learn();
+    expect(m.lesson).toBeNull();
+    m.join(0, "A", STARTERS[0].build, true);
+    m.learn();
+    follow(m, () => false);
+    expect(m.phase).toBe("lobby");
+  });
+  it("knocks nobody out and never gets stuck on someone who does nothing", () => {
+    const m = lobby(false);
+    m.start();
+    let secs = 0;
+    while (m.lesson && secs < 200) {
+      m.tick(1 / 60, 0);
+      expect(m.sim!.living.length).toBeGreaterThan(1);
+      secs += 1 / 60;
+    }
+    expect(m.round).toBe(1);
+    expect(secs).toBeLessThan(120);
   });
 });
 

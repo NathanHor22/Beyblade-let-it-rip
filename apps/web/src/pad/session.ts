@@ -105,7 +105,7 @@ export class PadSession {
 
   private hello() {
     const { name, build, ready } = this.view;
-    this.link.send({ t: "hello", name, build, ready });
+    this.link.send({ t: "hello", name, build, ready, taught: !!localStorage.getItem("taught") });
   }
 
   private save() {
@@ -155,6 +155,10 @@ export class PadSession {
     this.link.send({ t: "start" });
   }
 
+  skip() {
+    this.link.send({ t: "skip" });
+  }
+
   private lock: WakeLockSentinel | null = null;
   private awake = async () => {
     if (document.visibilityState !== "visible" || (this.lock && !this.lock.released)) return;
@@ -182,12 +186,14 @@ export class PadSession {
       if (m.phase === "countdown" && before !== "countdown") {
         this.goAt = 0;
         this.centred = false;
-        this.set({ rip: null, ripShown: false, early: false, count: 3, spin: 0, meter: 0, active: false });
+        this.set({ rip: null, ripShown: false, early: false, count: m.lesson ? null : 3, spin: 0, meter: 0, active: false });
       }
       if (m.phase !== "countdown" && m.phase !== "fight") {
         this.controls.ripping = false;
         this.set({ count: null });
       }
+      // Got as far as the scoring, so this phone never needs the lesson again.
+      if (m.lesson?.step === "points") localStorage.setItem("taught", "1");
       this.set({ st: m });
     } else if (m.t === "go") {
       const at = performance.now() + m.ms;
@@ -220,6 +226,9 @@ export class PadSession {
       } else if (m.k === "out") {
         this.buzz([90, 50, 170]);
         this.sound.play("boom", 0.6);
+      } else if (m.k === "good") {
+        this.buzz([20, 40, 40]);
+        this.sound.play("tick", 0.8);
       } else if (m.k === "win") this.buzz([50, 40, 50, 40, 200]);
     }
   }
@@ -281,9 +290,10 @@ export class PadSession {
         this.centred = true;
         this.controls.centre();
       }
-      const n = left > 0 ? Math.min(3, Math.ceil(left)) : 0;
+      // The lesson's first countdown is longer, and its launch waits for everybody to pull.
+      const n = left <= 0 ? 0 : left > 3 && st.lesson ? null : Math.min(3, Math.ceil(left));
       if (n !== count) this.set({ count: n });
-      if (rip === null) this.controls.ripping = left < 0.9 && left > -1.7;
+      if (rip === null) this.controls.ripping = left < 0.9 && (!!st.lesson || left > -1.7);
       if (left < 3 && now - this.last.t > 66) {
         this.last.t = now;
         // Tilt right points the arrow right on the screen, whichever way the seat faces.

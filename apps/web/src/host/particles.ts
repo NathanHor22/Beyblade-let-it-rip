@@ -1,13 +1,13 @@
 import * as THREE from "three";
 import { bowl } from "./world.ts";
 
-/** Where each effect lives in fx.webp (2048 px) and marks.webp (1024 x 512). */
+/** Where each effect lives in fx.webp (2048 px) and marks.webp (1024 x 512). `tex` is 1 for marks, 0.25 for fire, 0 for dust. */
 const SHEETS = {
-  blast: { tex: 0, y: 0, cols: 8, size: 256, w: 2048, h: 2048, frames: 32 },
+  blast: { tex: 0.25, y: 0, cols: 8, size: 256, w: 2048, h: 2048, frames: 32 },
   dust: { tex: 0, y: 1024, cols: 16, size: 128, w: 2048, h: 2048, frames: 32 },
-  stream: { tex: 0, y: 1280, cols: 16, size: 128, w: 2048, h: 2048, frames: 32 },
-  stream2: { tex: 0, y: 1536, cols: 16, size: 128, w: 2048, h: 2048, frames: 32 },
-  puff: { tex: 0, y: 1792, cols: 16, size: 128, w: 2048, h: 2048, frames: 32 },
+  stream: { tex: 0.25, y: 1280, cols: 16, size: 128, w: 2048, h: 2048, frames: 32 },
+  stream2: { tex: 0.25, y: 1536, cols: 16, size: 128, w: 2048, h: 2048, frames: 32 },
+  puff: { tex: 0.25, y: 1792, cols: 16, size: 128, w: 2048, h: 2048, frames: 32 },
   marks: { tex: 1, y: 0, cols: 4, size: 256, w: 1024, h: 512, frames: 8 },
 } as const;
 export type Sheet = keyof typeof SHEETS;
@@ -109,6 +109,14 @@ export class Particles {
         void main() {
           vec4 t = vTex > 0.5 ? texture2D(uMarks, vA) : mix(texture2D(uFx, vA), texture2D(uFx, vB), vMix);
           vec3 c = pow(max(t.rgb, 0.0), vec3(vPow, vPow * 1.08, vPow * 1.25)) * vCol.rgb;
+          if (vTex > 0.1 && vTex < 0.5) {
+            // The fire sheets were burnt in orange. Keep their heat, but let it glow in the owner's colour.
+            float peak = max(max(vCol.r, vCol.g), max(vCol.b, 1e-4));
+            vec3 hue = max(vCol.rgb / peak, 0.02);
+            // Cool edges are deep and pure, the hottest part leans towards white.
+            float hot = smoothstep(0.10, 0.75, t.g);
+            c = pow(hue, vec3(mix(2.3, 0.62, hot * hot))) * peak * 0.62 * (pow(max(t.r, 0.0), vPow * 1.25) + 0.9 * hot * hot * hot);
+          }
           // Thick flame hides the flame behind it, so a big fire keeps its shape instead of burning out to white.
           float a = vTex > 0.5 ? t.a : max(t.a, max(t.r, t.g));
           gl_FragColor = vec4(c, clamp(a * vCol.a, 0.0, 1.0));

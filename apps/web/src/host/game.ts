@@ -1,4 +1,4 @@
-import { CORES, ELEMENTS, Match, OVERTIME_DRAIN, POINTS, RINGS, randomBuild, type Blade, type HostMsg, type MatchEvent, type PadMsg, type Phase } from "@ripcore/game";
+import { CORES, ELEMENTS, Match, OVERTIME_DRAIN, POINTS, RINGS, ROUNDS, randomBuild, LESSON, type Blade, type HostMsg, type LessonStep, type MatchEvent, type PadMsg, type Phase } from "@ripcore/game";
 import { HostLink, forgetRoom, openRoom } from "../shared/net.ts";
 import { Sound } from "../shared/sound.ts";
 import type { Stage } from "./stage.ts";
@@ -12,6 +12,8 @@ export interface SeatPlate {
   score: number;
   /** Points from the round being played, or the one just finished. */
   gain: number;
+  /** Points from every round so far. */
+  rounds: number[];
   build: string;
   core: string;
   out: boolean;
@@ -48,8 +50,12 @@ export interface View {
   overtime: boolean;
   winner: number;
   champion: number;
-  target: number;
   tied: boolean;
+  /** The tutorial, while it runs. */
+  lesson: { step: LessonStep; got: number[] } | null;
+  canLearn: boolean;
+  /** Somebody has never played, so the lesson comes before round one. */
+  anyNew: boolean;
   /** Rip power, shown for a moment after each launch. */
   rips: (number | null)[];
 }
@@ -71,10 +77,12 @@ export class Game {
   sound = new Sound();
   view: View = {
     screen: "title", error: "", code: "", line: "open", phase: "lobby", round: 0, count: null, seats: [null, null, null, null], leader: -1,
-    canStart: false, callouts: [], overtime: false, winner: -1, champion: -1, target: 7, tied: false, rips: NO_RIPS,
+    canStart: false, callouts: [], overtime: false, winner: -1, champion: -1, tied: false, lesson: null, canLearn: false, anyNew: false, rips: NO_RIPS,
   };
   settings: Settings = { volume: 0.8, calm: false, ...JSON.parse(localStorage.getItem("settings") ?? "{}") };
   link: HostLink | null = null;
+  /** Called after each drawn frame, for labels that follow the blades. */
+  drawn = new Set<(stage: Stage) => void>();
   private stage: Stage | null = null;
   private demo = new Match();
   private listeners = new Set<() => void>();
@@ -179,7 +187,7 @@ export class Game {
     if (m.t === "rip") return g.rip(seat, m.p);
     if (m.t === "hello") {
       const fresh = !n && (!g.seats[seat] || g.seats[seat]!.bot);
-      g.join(seat, m.name, m.build, m.ready);
+      g.join(seat, m.name, m.build, m.ready, m.taught);
       this.lastState = "";
       if (fresh) {
         this.sound.clang(0.5);
@@ -193,11 +201,20 @@ export class Game {
         if (m.v) this.sound.play("thud", 0.7);
       }
     } else if (m.t === "start" && seat === g.leader) this.start();
+    else if (m.t === "skip" && seat === g.leader) this.skip();
     this.refresh();
   }
 
   start() {
     this.match.start();
+    this.refresh();
+  }
+  learn() {
+    this.match.learn();
+    this.refresh();
+  }
+  skip() {
+    this.match.skip();
     this.refresh();
   }
   addBot() {
@@ -216,6 +233,7 @@ export class Game {
 
   /** Runs after every drawn frame. */
   tick(now: number) {
+    if (this.stage) for (const f of this.drawn) f(this.stage);
     const live = this.view.screen === "pit" ? this.match : this.demo;
     if (this.view.screen !== "pit") {
       if ((live.phase === "roundEnd" || live.phase === "matchEnd") && live.clock > 2.6) this.newDemo();
@@ -242,19 +260,21 @@ export class Game {
     const m = this.match;
     this.lastStateAt = performance.now();
     const seats = m.seats.map((s, id): SeatPlate | null => s && {
-      id, name: s.name, bot: s.bot, ready: s.ready, here: s.connected, score: s.score, gain: s.gain, out: !!m.sim && !m.sim.get(id)?.alive,
+      id, name: s.name, bot: s.bot, ready: s.ready, here: s.connected, score: s.score, gain: s.gain, rounds: [...s.rounds], out: !!m.sim && !m.sim.get(id)?.alive,
       core: CORES[s.build.core].name, next: m.newcomers.get(id)?.name ?? "",
       build: `${ELEMENTS[s.build.element].name} ${RINGS[s.build.ring].name}, ${CORES[s.build.core].name}`,
     });
+    const lesson = m.lesson && { step: m.lesson.step, got: [...m.lesson.got] };
+    const anyNew = m.players.some((s) => !s.bot && !s.taught);
     const msg: HostMsg = {
-      t: "state", phase: m.phase, round: m.round, target: m.target, leader: m.leader, calm: this.settings.calm,
+      t: "state", phase: m.phase, round: m.round, rounds: ROUNDS, lesson, leader: m.leader, calm: this.settings.calm,
       seats: seats.map((s) => s && { name: s.name, score: s.score, ready: s.ready && s.here, bot: s.bot, out: s.out, gain: s.gain }),
     };
-    const text = JSON.stringify([msg, seats, m.canStart]);
+    const text = JSON.stringify([msg, seats, m.canStart, m.canLearn, anyNew]);
     if (text === this.lastState) return;
     this.lastState = text;
     this.link?.send("*", msg);
-    this.set({ phase: m.phase, round: m.round, seats, leader: m.leader, canStart: m.canStart, winner: m.winner, champion: m.champion, target: m.target, tied: m.tied });
+    this.set({ phase: m.phase, round: m.round, seats, leader: m.leader, canStart: m.canStart, winner: m.winner, champion: m.champion, tied: m.tied, lesson, canLearn: m.canLearn, anyNew });
   }
 
   private callout(what: Omit<Callout, "id">, secs = 2.2) {
@@ -302,6 +322,16 @@ export class Game {
         }
         // Again, so a phone that joined late still gets the beat.
         if (e.n) this.link?.send("*", { t: "go", ms: Math.round(m.untilGo * 1000) });
+        break;
+      case "lesson":
+        if (e.id < 0) s.play("thud", 0.6);
+        else {
+          s.play("tick", 0.6);
+          this.tell(e.id, "good");
+          const need = LESSON[e.step].need;
+          if (m.lesson && m.players.every((p) => p.bot || !p.connected || m.lesson!.got[p.id] >= need)) s.cheer(0.6, 1.5);
+        }
+        this.refresh();
         break;
       case "launch":
         s.play("whoosh", 0.4 + e.power * 0.5, e.x / 11, 0.8 + e.power * 0.5);

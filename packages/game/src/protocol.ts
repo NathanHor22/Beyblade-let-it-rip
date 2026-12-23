@@ -6,16 +6,17 @@ import { parseBuild, type Build } from "./parts.ts";
  * Screen to phone is sent as `<seat digit or *><json>`.
  */
 
-export const GAME_NAME = "Ripcore";
+export const GAME_NAME = "Let It Rip";
 export const SEATS = 4;
 export const CODE_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ";
 export const CODE_RE = /^[A-HJ-NP-Z]{4}$/;
 
 export type PadMsg =
-  | { t: "hello"; name: string; build: Build; ready: boolean }
+  | { t: "hello"; name: string; build: Build; ready: boolean; taught: boolean }
   | { t: "build"; build: Build }
   | { t: "ready"; v: boolean }
   | { t: "start" }
+  | { t: "skip" }
   | { t: "aim"; a: number }
   | { t: "rip"; p: number }
   | { t: "i"; x: number; y: number; n: number }
@@ -24,6 +25,16 @@ export type PadMsg =
   | { t: "sig"; d: unknown };
 
 export type Phase = "lobby" | "countdown" | "fight" | "roundEnd" | "matchEnd";
+
+export type LessonStep = "rip" | "steer" | "dash" | "special" | "points";
+/** The lesson in order: how often each move has to be done, the longest anyone waits, and the pause afterwards. */
+export const LESSON: Record<LessonStep, { need: number; secs: number; rest: number }> = {
+  rip: { need: 1, secs: 10, rest: 1.6 },
+  steer: { need: 3, secs: 30, rest: 1.2 },
+  dash: { need: 2, secs: 20, rest: 1.4 },
+  special: { need: 1, secs: 20, rest: 3.4 },
+  points: { need: 0, secs: 12, rest: 0 },
+};
 
 export interface SeatView {
   name: string;
@@ -36,11 +47,11 @@ export interface SeatView {
 }
 
 export type HostMsg =
-  | { t: "state"; phase: Phase; round: number; target: number; seats: (SeatView | null)[]; leader: number; calm: boolean }
+  | { t: "state"; phase: Phase; round: number; rounds: number; lesson: { step: LessonStep; got: number[] } | null; seats: (SeatView | null)[]; leader: number; calm: boolean }
   | { t: "go"; ms: number }
   /** Ten times a second: spin 0..1, meter 0..1, active special, echoed input number. */
   | { t: "fb"; s: number[]; m: number[]; a: number[]; n: number[] }
-  | { t: "ev"; k: "hit" | "hurt" | "wall" | "dash" | "ready" | "special" | "out" | "win"; p?: number }
+  | { t: "ev"; k: "hit" | "hurt" | "wall" | "dash" | "ready" | "special" | "out" | "win" | "good"; p?: number }
   | { t: "sig"; d: unknown };
 
 /** Messages the room server itself sends. */
@@ -67,13 +78,15 @@ export function parsePad(text: string): PadMsg | null {
   if (!m || typeof m !== "object") return null;
   switch (m.t) {
     case "hello":
-      return { t: "hello", name: cleanName(m.name), build: parseBuild(m.build), ready: m.ready === true };
+      return { t: "hello", name: cleanName(m.name), build: parseBuild(m.build), ready: m.ready === true, taught: m.taught === true };
     case "build":
       return { t: "build", build: parseBuild(m.build) };
     case "ready":
       return { t: "ready", v: m.v === true };
     case "start":
       return { t: "start" };
+    case "skip":
+      return { t: "skip" };
     case "aim":
       return { t: "aim", a: num(m.a, -0.9, 0.9) };
     case "rip":

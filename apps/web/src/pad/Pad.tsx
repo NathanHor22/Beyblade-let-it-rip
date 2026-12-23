@@ -1,4 +1,4 @@
-import { MISSED_RIP, CORES, DISCS, ELEMENTS, GAME_NAME, PLAYER_COLORS, RINGS, STARTERS, TIPS, type Build } from "@ripcore/game";
+import { MISSED_RIP, CORES, DISCS, ELEMENTS, GAME_NAME, LESSON, PLAYER_COLORS, RINGS, STARTERS, TIPS, type Build, type LessonStep } from "@ripcore/game";
 import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type ReactNode } from "react";
 import "./pad.css";
 import { PadSession, type Move, type PadView } from "./session.ts";
@@ -53,13 +53,15 @@ function Live({ session, code }: { session: PadSession; code: string }) {
   if (session.late) body = v.ready ? <Waiting session={session} v={v} /> : <Garage session={session} v={v} />;
   else if (phase !== "lobby" && v.mode === "off") body = <Wake session={session} />;
   else if (phase === "countdown" || (phase === "fight" && (v.ripShown || waitingToRip))) body = <Rip v={v} />;
+  else if (phase === "fight" && v.st?.lesson) body = <Learn session={session} v={v} />;
   else if (phase === "fight") body = <Fight session={session} v={v} />;
   else if (phase === "roundEnd" || phase === "matchEnd") body = <After session={session} v={v} />;
   else if (v.ready) body = <Waiting session={session} v={v} />;
   else body = <Garage session={session} v={v} />;
 
+  // Once you are in, the whole phone is a plate in your colour, so a glance at your hand says who you are.
   return (
-    <div className="shell" style={style}>
+    <div className={`shell ${v.ready ? "mine" : ""}`} style={style}>
       {v.flash && <div key={v.flash.id} className={`flash f-${v.flash.k}`} style={{ "--p": v.flash.p } as CSSProperties} aria-hidden="true" />}
       {body}
       {(v.conn === "lost" || !v.host) && <p className="signal painted" role="status">{v.conn === "lost" ? "Signal lost. Reconnecting" : "The big screen has gone. Waiting for it"}</p>}
@@ -101,25 +103,29 @@ function Wake({ session }: { session: PadSession }) {
   );
 }
 
+/** Where each seat starts, and where its plate hangs on the big screen. */
+const CORNERS = ["bottom left", "bottom right", "top left", "top right"];
+
 const joins = (v: PadView) => {
   const from = v.st?.seats[v.seat]?.name;
   const when = v.st?.phase === "matchEnd" ? "in the next match" : "next round";
   return from ? `You take over from ${from} ${when}` : `You're in ${when}`;
 };
 
-const card = (slot: Slot, id: string) => `/assets/cards/${slot}_${id}.webp`;
+/** Every picture wears the seat's colour, except the tip, which is bare steel on all four. */
+const card = (slot: Slot, id: string, seat: number) => `/assets/cards/${slot}_${id}${slot === "tip" ? "" : `_${seat}`}.webp`;
 
 /** The key gives every part its own element, so a slow connection never shows the last part under a new name. */
 const Picture = ({ src }: { src: string }) => <img key={src} src={src} alt="" />;
 
 const STACK = ["tip", "disc", "ring", "core"] as const;
-const layer = (slot: (typeof STACK)[number], id: string, seat: number) => `/assets/cards/layer_${slot}_${id}${slot === "ring" ? `_${seat}` : ""}.webp`;
+const layer = (slot: (typeof STACK)[number], id: string, seat: number) => card(slot, id, seat).replace("cards/", "cards/layer_");
 
 /** Fetches every picture at once, so changing parts is instant. */
 let pictures: HTMLImageElement[] | null = null;
 const loadPictures = (seat: number) => {
   const all = [
-    ...SLOTS.filter((s) => s.id !== "dir").flatMap((s) => Object.keys(TABLES[s.id]).map((id) => card(s.id, id))),
+    ...SLOTS.filter((s) => s.id !== "dir").flatMap((s) => Object.keys(TABLES[s.id]).map((id) => card(s.id, id, seat))),
     ...STACK.flatMap((s) => Object.keys(TABLES[s]).map((id) => layer(s, id, seat))),
     ...[`gauge-${seat}`, `gauge-${seat}-spin`, "iris", "ball"].map((n) => `/assets/ui/${n}.webp`),
   ];
@@ -131,7 +137,7 @@ const APART: Partial<Record<Slot, number[]>> = { tip: [-1.05, 0.5, 0.5, 0.5], di
 
 /** Your whole blade. The part being changed lifts clear of the rest and lights up. */
 function Blade({ build, slot, seat }: { build: Build; slot: Slot; seat: number }) {
-  if (slot === "element") return <div className="blade aura"><Picture src={card("element", build.element)} /></div>;
+  if (slot === "element") return <div className="blade aura"><Picture src={card("element", build.element, seat)} /></div>;
   const apart = APART[slot];
   return (
     <div className={`blade ${apart ? "open" : ""} ${build.dir === 1 ? "" : "right"}`}>
@@ -181,7 +187,7 @@ function Garage({ session, v }: { session: PadSession; v: PadView }) {
       <div className="choices" role="radiogroup" aria-label={SLOTS.find((s) => s.id === slot)!.about}>
         {Object.entries(TABLES[slot]).map(([id, o]) => (
           <button key={id} className="btn" role="radio" aria-checked={id === now} onClick={() => session.setBuild({ ...build, [slot]: slot === "dir" ? Number(id) : id } as Build)}>
-            {slot !== "dir" && <Picture src={card(slot, id)} />}
+            {slot !== "dir" && <Picture src={card(slot, id, v.seat)} />}
             <span>{o.name}</span>
           </button>
         ))}
@@ -234,7 +240,7 @@ function Waiting({ session, v }: { session: PadSession; v: PadView }) {
   return (
     <main className="pad waiting">
       <div>
-        <h1 className="sprayed">You're in</h1>
+        <h1 className="sprayed">You're {PLAYER_COLORS[v.seat].name}</h1>
         <p>{session.late ? `${joins(v)}. Try the moves while you wait.` : seats.length < 2 ? "Waiting for someone to fight. Bots can be added on the big screen." : slow.length ? `Waiting for ${slow.join(" and ")}` : lead ? "Everyone is ready. Your call." : `${v.st!.seats[v.st!.leader]?.name ?? "Someone"} starts the fight`}</p>
         {v.refused && <p className="warn">Motion is blocked, so you will steer by dragging. To use tilt: close this tab, scan again, and tap Allow.</p>}
       </div>
@@ -250,14 +256,53 @@ function Waiting({ session, v }: { session: PadSession; v: PadView }) {
   );
 }
 
+const TEACH: Record<LessonStep, { title: string; line: string; touchTitle?: string; touchLine?: string }> = {
+  rip: { title: "Yank", line: "Hold it flat, screen up. On Rip, pull it up hard", touchTitle: "Swipe", touchLine: "On Rip, swipe as fast as you can" },
+  steer: { title: "Tilt", line: "Roll over your three lights on the big screen", touchTitle: "Drag" },
+  dash: { title: "Jab", line: "Push the phone sharply the way you want to go. Twice", touchTitle: "Tap", touchLine: "Drag the way you want to go, then tap. Twice" },
+  special: { title: "Twist", line: "Turn it like a dial to set off your special", touchTitle: "Tap", touchLine: "Two fingers at once sets off your special" },
+  points: { title: "Got it", line: "Now look up: the big screen shows how to win" },
+};
+
+/** The phone's half of the lesson. The big screen explains, this says which move and whether it worked. */
+function Learn({ session, v }: { session: PadSession; v: PadView }) {
+  const { step, got } = v.st!.lesson!;
+  const { need } = LESSON[step];
+  const mine = got[v.seat];
+  const done = need > 0 && mine >= need;
+  const t = TEACH[step];
+  const touch = v.mode === "touch";
+  const press = useSettled(1500);
+  return (
+    <main className="pad learn">
+      <div>
+        <h1 className="sprayed" key={`${step}${done}`}>{done ? "Got it" : (touch && t.touchTitle) || t.title}</h1>
+        <p>{done ? "Waiting for the others" : (touch && t.touchLine) || t.line}</p>
+      </div>
+      <Dial session={session} seat={v.seat} lights={need ? Math.round((mine / need) * LIGHTS) : LIGHTS} charge={step === "special" || v.active ? 1 : 0.2} iris={v.active || (step === "special" && !done) ? 11 : 0} />
+      {v.st!.leader === v.seat && <button className="btn" onClick={press(() => session.skip())}>Skip the lesson</button>}
+    </main>
+  );
+}
+
 function Rip({ v }: { v: PadView }) {
   const done = v.rip !== null;
   const missed = done && v.rip! <= MISSED_RIP;
-  const word = v.mode === "touch" ? "Swipe" : "Yank";
+  const touch = v.mode === "touch";
+  const word = touch ? "Swipe" : "Yank";
+  if (!done && v.count === null) {
+    return (
+      <main className="pad rip">
+        <h1 className="sprayed">{word} to launch</h1>
+        <p>{touch ? TEACH.rip.touchLine : TEACH.rip.line}</p>
+      </main>
+    );
+  }
   return (
     <main className={`pad rip ${v.count === 0 && !done ? "now" : ""}`}>
       <h1 className={`huge sprayed ${missed ? "" : "cut"}`} key={done ? "done" : v.count}>{missed ? "Late" : done ? `${Math.round(v.rip! * 100)}%` : v.count === 0 ? "Rip!" : v.count}</h1>
-      <p>{missed ? `${word} the moment you see Rip` : done ? (v.rip! > 0.85 ? "Monster rip" : v.rip! > 0.55 ? "Good rip" : `${word} harder next time`) : v.early ? "Too early. Wait for Rip" : v.count === 0 ? `${word}!` : `${v.mode === "touch" ? "Drag" : "Tilt"} to aim. ${word} hard on Rip`}</p>
+      {!done && v.count !== 0 && <p className="you">You're {PLAYER_COLORS[v.seat].name}, {CORNERS[v.seat]}</p>}
+      <p>{missed ? `${word} the moment you see Rip` : done ? (v.rip! > 0.85 ? "Monster rip" : v.rip! > 0.55 ? "Good rip" : `${word} harder next time`) : v.early ? "Too early. Wait for Rip" : v.count === 0 ? `${word}!` : `${touch ? "Drag" : "Tilt"} to aim. ${word} hard on Rip`}</p>
     </main>
   );
 }
@@ -336,7 +381,7 @@ function After({ session, v }: { session: PadSession; v: PadView }) {
   const shared = seats.filter((s) => s.score === me.score).length > 1;
   const title = over ? (rank === 1 ? "Champion" : `${seats.find((s) => s.score === top)!.name} wins`) : rank === 1 && !shared ? "You're leading" : shared ? `Tied for ${PLACE[rank]}` : `${PLACE[rank]} place`;
   const next = over ? (st.leader === v.seat ? "" : `${st.seats[st.leader]?.name ?? GAME_NAME} starts the next match`)
-    : top >= st.target ? "Tie-break next. Whoever leads after it wins" : `First to ${st.target} wins`;
+    : st.round >= st.rounds ? "Tie-break next. Whoever leads after it wins" : st.round === st.rounds - 1 ? "Last round next" : `Round ${st.round + 1} of ${st.rounds} next`;
   return (
     <main className="pad after">
       <h1 className="sprayed">{title}</h1>

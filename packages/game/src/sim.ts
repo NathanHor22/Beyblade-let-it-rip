@@ -89,6 +89,8 @@ export class Sim {
   blades: Blade[] = [];
   events: SimEvent[] = [];
   overtime = false;
+  /** For the lesson: blades keep their spin and cannot be knocked out. */
+  safe = false;
   private rand: () => number;
   private contact = new Map<number, number>();
 
@@ -169,7 +171,8 @@ export class Sim {
   step() {
     const dt = STEP;
     this.time += dt;
-    if (!this.overtime && this.time > OVERTIME) {
+    if (this.safe) for (const b of this.blades) if (b.launched) b.spin = Math.max(b.spin, 640);
+    if (!this.overtime && !this.safe && this.time > OVERTIME) {
       this.overtime = true;
       this.events.push({ k: "overtime" });
     }
@@ -282,7 +285,7 @@ export class Sim {
     if (vr <= 0) return;
     const gap = gapAt(Math.atan2(b.y, b.x), GAP_HALF - 0.05);
     // Healthy blades hold the edge. Weak ones get thrown clean through.
-    if (gap >= 0 && !wild && vr > 5.5 + 12.5 * Math.min(1, b.spin / MAX_SPIN)) {
+    if (gap >= 0 && !wild && !this.safe && vr > 5.5 + 12.5 * Math.min(1, b.spin / MAX_SPIN)) {
       b.exiting = true;
       return;
     }
@@ -405,7 +408,7 @@ export class Sim {
   }
 
   private finish(b: Blade, how: Finish) {
-    if (!b.alive) return;
+    if (!b.alive || this.safe) return;
     b.alive = false;
     b.how = how;
     b.spin = 0;

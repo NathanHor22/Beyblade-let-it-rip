@@ -9,7 +9,7 @@ export default function Enter() {
   return (
     <div className="shell">
       <main className="pad enter">
-        <h1><img src="/assets/ui/sign.webp" width={1527} height={364} alt={GAME_NAME} /></h1>
+        <h1><img src="/assets/ui/sign.webp" width={1506} height={534} alt={GAME_NAME} /></h1>
         <form onSubmit={(e) => { e.preventDefault(); if (good) location.href = `/j/${code}`; }}>
           <label htmlFor="code">Type the four letters on the big screen</label>
           <input id="code" className="display painted" value={code} onChange={(e) => setCode(e.target.value.toUpperCase().replace(/[^A-Z]/g, "").slice(0, 4))} autoComplete="off" autoCapitalize="characters" spellCheck={false} inputMode="text" />

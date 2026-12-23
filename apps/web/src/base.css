@@ -93,7 +93,7 @@ h2,
   line-height: 1;
   mask: url("/assets/ui/chips.webp") 0 0 / calc(var(--unit) * 4) auto, linear-gradient(rgb(0 0 0 / 0.5) 0 0);
 }
-/* Cut from a stencil. For numbers, the sign and "Rip!" only: in words a cut L reads as "I." and N and W break up. */
+/* Cut from a stencil. For numbers and "Rip!" only: in words a cut L reads as "I." and N and W break up. */
 .sprayed.cut {
   font-family: var(--logo);
 }

@@ -17,12 +17,14 @@ type Rgb = [number, number, number];
  */
 const TINT: { fire: Rgb; spark: Rgb; bolt: Rgb; mist: Rgb }[] = [
   { fire: [2.9, 0.62, 0.20], spark: [11, 3.6, 1.6], bolt: [2.0, 0.25, 0.16], mist: [0.62, 0.36, 0.34] },
-  { fire: [2.7, 1.85, 0.30], spark: [11, 8.2, 2.0], bolt: [1.7, 1.15, 0.12], mist: [0.62, 0.56, 0.36] },
-  { fire: [0.42, 2.5, 1.15], spark: [2.6, 10, 5.4], bolt: [0.14, 1.7, 0.75], mist: [0.34, 0.60, 0.48] },
+  { fire: [2.6, 2.0, 0.22], spark: [10, 6.4, 0.9], bolt: [1.7, 1.05, 0.08], mist: [0.62, 0.56, 0.36] },
+  { fire: [0.08, 2.3, 1.45], spark: [2.6, 10, 5.4], bolt: [0.14, 1.7, 0.75], mist: [0.34, 0.60, 0.48] },
   { fire: [1.55, 0.52, 3.0], spark: [6.2, 3.4, 12], bolt: [0.85, 0.28, 2.1], mist: [0.50, 0.38, 0.68] },
 ];
-/** Loose steel that belongs to nobody. */
 const LIGHT = ["#ff2410", "#ffb81e", "#18e07a", "#8a3dff"];
+/** Bright paint needs less light. Without this the yellow blade burns out to white and nobody can tell whose it is. */
+const LUX = [0.7, 0.32, 0.7, 1];
+/** Loose steel that belongs to nobody. */
 const HOT: Rgb = [9, 8.2, 7];
 const DUST: Rgb = [0.36, 0.40, 0.46];
 
@@ -167,7 +169,7 @@ export class Fx {
         x, y, z, frame: MARK.glow,
         vx: (dir[0] + spread(cone)) * s, vy: (dir[1] + spread(cone) * 0.8) * s * 0.75 + R() * 2.5, vz: (dir[2] + spread(cone)) * s,
         life: 0.16 + R() * R() * 0.6, lift: -19, drag: 0.9, streak: 0.011 + R() * 0.012, thick: 0.014 + R() * 0.016,
-        r: tint[0] * hot, g: tint[1] * hot, b: tint[2] * hot, cover: 0, bounce: true, inn: 0, out: 0.6,
+        r: tint[0] * hot, g: tint[1] * hot, b: tint[2] * hot, cover: 0, bounce: true, inn: 0.18, out: 0.6,
       });
     }
   }
@@ -253,9 +255,9 @@ export class Fx {
         const q = b.pts[i + 1];
         const w = b.width * (1 - (i / b.pts.length) * 0.55);
         const m = { ...once, x: (p.x + q.x) / 2, y: (p.y + q.y) / 2, z: (p.z + q.z) / 2, vx: q.x - p.x, vy: q.y - p.y, vz: q.z - p.z };
-        // A white core inside a halo of the owner's colour.
-        this.parts.add("marks", { ...m, streak: 0.85, thick: w, r: (6 + 5 * b.halo[0]) * k, g: (6 + 5 * b.halo[1]) * k, b: (6 + 5 * b.halo[2]) * k });
-        if (i % 2 === 0) this.parts.add("marks", { ...m, streak: 1.1, thick: w * 8, r: b.halo[0] * k, g: b.halo[1] * k, b: b.halo[2] * k, cover: 0.12 });
+        // A thin hot core inside a slim halo, both in the owner's colour. Any wider or whiter and a storm hides the blade.
+        this.parts.add("marks", { ...m, streak: 0.85, thick: w, r: (1.6 + 5 * b.halo[0]) * k, g: (1.6 + 5 * b.halo[1]) * k, b: (1.6 + 5 * b.halo[2]) * k });
+        if (i % 2 === 0) this.parts.add("marks", { ...m, streak: 1.1, thick: w * 5, r: b.halo[0] * k * 0.6, g: b.halo[1] * k * 0.6, b: b.halo[2] * k * 0.6, cover: 0.12 });
       }
     }
     this.bolts = this.bolts.filter((b) => b.t < b.life);
@@ -284,7 +286,7 @@ export class Fx {
     light.position.set(x, y + 2.1, z);
     light.color.set(LIGHT[b.id]);
     const flick = el === "fire" ? 0.8 + 0.2 * Math.sin(this.time * 31 + i) * Math.sin(this.time * 17) + R() * 0.15 : el === "lightning" ? (R() < 0.25 ? 1.8 : 0.55) : 1;
-    light.intensity = flick * (3 + 16 * force) * (this.calm ? 0.6 : 1);
+    light.intensity = flick * (3 + 11 * force) * LUX[b.id] * (this.calm ? 0.6 : 1);
 
     if (el === "fire") this.fire(s);
     else if (el === "wind") this.wind(s);
@@ -453,7 +455,7 @@ export class Fx {
       const y = bowl(8.5) + 0.35;
       const dir = get(e.id).build.dir;
       this.sparks(e.x * 0.985, y, -e.y * 0.985, 5 + e.power * 26, [e.nx * 0.55 - e.ny * 0.8 * dir, 0.35, -(e.ny * 0.55 + e.nx * 0.8 * dir)], 0.36, 7 + e.power * 9, 1, TINT[e.id].spark);
-      this.pulse(e.x * 0.9, y + 0.4, -e.y * 0.9, LIGHT[e.id], 40 * e.power, 0.12);
+      this.pulse(e.x * 0.9, y + 0.4, -e.y * 0.9, LIGHT[e.id], 40 * e.power * LUX[e.id], 0.12);
     } else if (e.k === "land") {
       this.sparks(e.x, floorAt(e.x, e.y) + 0.05, -e.y, 20, [0, 0.4, 0], 1, 7, 1, TINT[e.id].spark);
       const c = TINT[e.id].bolt;
@@ -481,7 +483,7 @@ export class Fx {
     const size = 0.3 + p * 0.7;
     const calm = this.calm ? 0.4 : 1;
     this.parts.add("marks", { x, y, z, frame: MARK.flash, size, grow: size * 3, rot: R() * 6.28, life: 0.075 + p * 0.04, r: 2.6 * calm, g: 2.4 * calm, b: 2.1 * calm, cover: 0, inn: 0, out: 0.8 });
-    this.pulse(x, y + 0.9, z, "#fff0dc", 8 + 22 * p, 0.13 + p * 0.08);
+    this.pulse(x, y + 1.3, z, "#fff0dc", 4 + 9 * p, 0.13 + p * 0.08);
     // Only real blows set the element off. Scrapes stay as sparks, so the pit is quiet between big hits.
     if (p > 0.5) {
       const from = a.special > 0 || b.special <= 0 ? a : b;
@@ -500,7 +502,7 @@ export class Fx {
     const c = new THREE.Color(hex);
     this.marks.add(MARK.shock, b.x, -b.y, 0.6, { grow: 15, life: 0.45, fade: 0.45, r: c.r * 2.4, g: c.g * 2.4, b: c.b * 2.4, a: 0.2 });
     this.parts.add("marks", { x: b.x, y: y + 0.6, z: -b.y, frame: MARK.glow, size: 2.6, life: 0.3, r: c.r * 0.9, g: c.g * 0.9, b: c.b * 0.9, cover: 0, inn: 0, out: 1 });
-    this.pulse(b.x, y + 1.8, -b.y, hex, 60, 0.4);
+    this.pulse(b.x, y + 1.8, -b.y, hex, 60 * LUX[b.id], 0.4);
     this.strike(b.build.element, b.id, b.x, y + 0.4, -b.y, 1);
   }
 

@@ -91,7 +91,8 @@ float corner = 1.0 - open_;
 float field = big.b * 0.55 + fine.g * 0.45;
 float eaten = field + corner * 0.20 + edge * 0.13;
 #ifdef ARENA
-float wear_ = clamp(uWear + (vWear.y - 0.5) * 0.7, 0.0, 1.0);
+// Every plate has aged a little differently. Much more than this and the floor turns into a checkerboard under the blades.
+float wear_ = clamp(uWear + (vWear.y - 0.5) * 0.24, 0.0, 1.0);
 #else
 float wear_ = uWear;
 #endif
@@ -120,8 +121,8 @@ vec3 rustCol = mix(vec3(0.020, 0.009, 0.005), vec3(0.125, 0.036, 0.011), crust *
 rustCol = mix(rustCol, vec3(0.26, 0.080, 0.020), smoothstep(0.72, 1.0, fine.b * 0.7 + crust * 0.4) * 0.7);
 #ifdef ARENA
 // Galvanised steel goes dull and slate-grey instead of orange.
-rustCol = mix(vec3(0.030, 0.042, 0.060), vec3(0.070, 0.092, 0.122), crust * 0.65 + fine.g * 0.45 - 0.1);
-base = mix(base, base * vec3(0.62, 0.66, 0.72), stain * 0.7);
+rustCol = mix(vec3(0.055, 0.074, 0.102), vec3(0.105, 0.135, 0.176), crust * 0.65 + fine.g * 0.45 - 0.1);
+base = mix(base, base * vec3(0.72, 0.76, 0.82), stain * 0.7);
 #else
 base = mix(base, base * vec3(0.55, 0.45, 0.38), stain * 0.6);
 #endif
@@ -137,7 +138,8 @@ base = mix(base, base * 0.12, dirt * 0.8);
 rough_ = mix(rough_, 0.8, dirt * 0.6);
 if (uFrost > 0.0 && kind != 6) {
   float ice = smoothstep(1.02 - uFrost * 0.75, 1.12 - uFrost * 0.70, fine.b * 0.55 + big.g * 0.40 + 0.10 * max(0.0, vObjN.y) + edge * 0.12);
-  base = mix(base, vec3(0.30, 0.42, 0.52), ice * 0.8);
+  // Ice in the owner's colour: white ice made every frosted blade look the same.
+  base = mix(base, uCol[0] * 1.05 + vec3(0.03, 0.035, 0.045), ice * 0.8);
   metalness_ *= 1.0 - ice;
   rough_ = mix(rough_, 0.28 + 0.4 * fine.r, ice);
 }
@@ -170,7 +172,7 @@ if (kind == 6) {
 }
 if (kind == 9) totalEmissiveRadiance += vec3(1.5, 0.17, 0.012) * uHeat * uHeat * (0.25 + 0.5 * vWear.x + 0.9 * fine.g * fine.g);
 #ifndef ARENA
-totalEmissiveRadiance += vec3(0.8, 0.10, 0.01) * uHeat * edge * edge * edge * 0.22 * fine.g + vec3(1.0, 0.72, 0.45) * uFlash * (0.04 + 0.6 * edge);
+totalEmissiveRadiance += vec3(0.8, 0.10, 0.01) * uHeat * edge * edge * edge * 0.22 * fine.g + uGlow * uFlash * (0.04 + 0.6 * edge);
 #endif
 `;
 
