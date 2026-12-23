@@ -1,0 +1,7 @@
+art
+docs
+apps/room
+scripts
+test-results
+**/node_modules
+**/dist

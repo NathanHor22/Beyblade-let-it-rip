@@ -1,0 +1,526 @@
+.shell {
+  height: 100%;
+  background: radial-gradient(120% 70% at 50% 0%, color-mix(in srgb, var(--paint) 34%, var(--ink)), var(--ink) 75%);
+}
+.pad {
+  position: relative;
+  height: 100dvh;
+  max-width: 560px;
+  margin: 0 auto;
+  padding: max(14px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  touch-action: none;
+}
+.pad h1 {
+  font-size: clamp(52px, 17vw, 92px);
+}
+.pad .big {
+  width: 100%;
+  font-size: 34px;
+  padding: 0.38em;
+}
+.pad .btn {
+  min-height: 48px;
+}
+
+/* simple messages */
+.enter h1 {
+  font-family: var(--logo);
+}
+.note,
+.enter,
+.out,
+.after {
+  justify-content: center;
+  text-align: center;
+  align-items: center;
+  gap: 20px;
+}
+.note p,
+.enter p,
+.out p,
+.after p {
+  font-size: 22px;
+  color: var(--ash);
+  max-width: 22em;
+}
+.note a.btn {
+  text-decoration: none;
+  font-size: 26px;
+}
+.enter form {
+  display: grid;
+  gap: 16px;
+  width: 100%;
+  max-width: 340px;
+}
+.enter label {
+  font-size: 22px;
+}
+.enter input {
+  width: 100%;
+  background: var(--iron);
+  border: 2px solid var(--line);
+  border-radius: 6px;
+  text-align: center;
+  font-size: 72px;
+  line-height: 1.1;
+  letter-spacing: 0.08em;
+  padding: 4px 0 8px;
+  color: var(--hazard);
+  user-select: text;
+  -webkit-user-select: text;
+}
+.enter .btn {
+  font-size: 32px;
+}
+.enter a {
+  color: var(--bone);
+}
+
+/* garage */
+.garage {
+  overflow-y: auto;
+  touch-action: pan-y;
+}
+.garage header {
+  display: flex;
+  gap: 8px;
+}
+.garage header .btn {
+  padding: 0 0.8em;
+}
+.garage .name {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  align-content: center;
+  justify-items: start;
+  border-left: 8px solid var(--seat);
+}
+.garage .name b {
+  font: 800 min(27px, calc(380px / var(--len))) / 1 var(--display);
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.garage .name span {
+  color: var(--ash);
+  font-size: 15px;
+  line-height: 1;
+}
+.garage .late {
+  font-size: 18px;
+  line-height: 1.2;
+  color: #ffcf8a;
+}
+.starters {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+.starters .btn {
+  padding: 4px 0 6px;
+  display: grid;
+  align-content: center;
+  line-height: 1.1;
+}
+.starters b {
+  font-weight: 600;
+  font-size: 18px;
+}
+.starters span {
+  font-size: 14px;
+  color: #b8ae9f;
+}
+.starters .btn[aria-pressed="true"] {
+  border-color: var(--seat);
+  background: color-mix(in srgb, var(--seat) 26%, var(--iron));
+}
+.part {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+/* The blade in four see-through layers, all shot from the same place (art/layers.py). */
+.blade {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  max-width: 100%;
+  aspect-ratio: 4 / 3;
+  isolation: isolate;
+}
+.blade.open {
+  scale: 0.84;
+}
+.blade.right {
+  transform: scaleX(-1);
+}
+.layer {
+  position: absolute;
+  inset: 0;
+  transform: translateY(calc(var(--up) * -21%));
+  transition: transform 0.25s cubic-bezier(0.2, 1.2, 0.4, 1), filter 0.2s;
+}
+.blade.open .layer {
+  filter: brightness(0.42) saturate(0.6);
+}
+.blade.open .layer.lit {
+  filter: brightness(1.05);
+}
+.layer img,
+.blade > img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.blade > img {
+  object-fit: cover;
+  mask: radial-gradient(closest-side, #000 62%, transparent);
+}
+.blade svg {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+}
+.blade path {
+  fill: none;
+  stroke: var(--seat);
+  stroke-width: 20;
+  stroke-dasharray: 46 18;
+  animation: march 0.7s linear infinite;
+}
+.blade .head {
+  fill: var(--seat);
+  stroke: none;
+}
+@keyframes march {
+  to { stroke-dashoffset: -64; }
+}
+.part h1 {
+  font-size: 42px;
+}
+.part p {
+  text-wrap: balance;
+  font-size: 20px;
+  min-height: 2.6em;
+  max-width: 19em;
+  color: #cfc5b6;
+}
+.choices {
+  display: flex;
+  gap: 8px;
+}
+.choices button {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  background: var(--iron);
+  border: 2px solid var(--line);
+  border-radius: 6px;
+  padding: 6px 2px;
+  font-weight: 600;
+  font-size: 18px;
+}
+.choices img {
+  width: min(100%, 76px);
+  aspect-ratio: 1.35;
+  object-fit: cover;
+  border-radius: 3px;
+}
+.choices [aria-checked="true"] {
+  border-color: var(--seat);
+  background: color-mix(in srgb, var(--seat) 26%, var(--iron));
+}
+.garage nav {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  border-top: 2px solid var(--line);
+  border-bottom: 2px solid var(--line);
+}
+.garage nav button {
+  background: none;
+  border: 0;
+  border-top: 4px solid transparent;
+  padding: 6px 0;
+  display: grid;
+  min-height: 52px;
+  min-width: 0;
+}
+.garage nav b {
+  font-weight: 600;
+  font-size: 18px;
+}
+.garage nav span {
+  color: var(--ash);
+  font-size: 14px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.garage nav [aria-current="true"] {
+  border-top-color: var(--hazard);
+  background: var(--iron-2);
+}
+
+/* waiting */
+.waiting {
+  justify-content: space-between;
+}
+.waiting > div p,
+.waiting .warn {
+  font-size: 21px;
+  margin-top: 8px;
+}
+.warn {
+  color: #ffcf8a;
+}
+.level {
+  align-self: center;
+  width: min(52vw, 24vh);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 3px solid var(--line);
+  background: rgb(0 0 0 / 0.35);
+  display: grid;
+  place-items: center;
+}
+.level div {
+  width: 26%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--seat);
+  box-shadow: inset 0 -5px 8px rgb(0 0 0 / 0.35);
+}
+/* A checklist, not a row of buttons: each lamp comes on when you have tried the move. */
+.moves {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+}
+.moves li {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  color: var(--ash);
+  font-size: 21px;
+  line-height: 1.1;
+}
+.moves b {
+  color: var(--bone);
+  font-size: 24px;
+}
+.moves i {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #241f1b;
+  box-shadow: inset 0 0 0 2px #5a5048;
+}
+.moves .done i {
+  background: var(--seat);
+  box-shadow: 0 0 10px var(--seat);
+}
+.moves .done {
+  color: var(--bone);
+}
+.waiting footer {
+  display: grid;
+  gap: 10px;
+}
+
+/* rip */
+.huge {
+  font-size: min(42vw, 40vh);
+}
+.rip {
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+}
+.rip .huge {
+  animation: thump 0.35s cubic-bezier(0.2, 1.6, 0.4, 1);
+}
+.rip p:last-child {
+  font-size: 27px;
+  font-weight: 600;
+}
+.rip.now {
+  background: var(--hazard);
+  color: #1b1203;
+  max-width: none;
+}
+@keyframes thump {
+  from { transform: scale(1.5); }
+}
+
+/* fight */
+.fight {
+  justify-content: center;
+  align-items: center;
+  gap: 4vh;
+}
+.gauge {
+  position: relative;
+  width: min(94vw, 64vh);
+  aspect-ratio: 1;
+  flex: none;
+  filter: drop-shadow(0 14px 22px rgb(0 0 0 / 0.6));
+}
+.gauge > i {
+  position: absolute;
+  inset: 0;
+  background: center / 100% 100% no-repeat;
+}
+.gauge .fire,
+.gauge .iris {
+  inset: 23.7%;
+  border-radius: 50%;
+}
+/* The furnace behind the shutter. */
+.gauge .fire {
+  clip-path: circle(50%);
+  background: radial-gradient(circle, #fff 0, var(--hot) 14%, var(--element) 44%, color-mix(in srgb, var(--element) 35%, #000) 82%) center / 100% 100%;
+  filter: brightness(calc(0.5 + var(--charge) * 0.6));
+}
+.gauge .iris {
+  background: url("/assets/ui/iris.webp") 0 calc(var(--iris) / 11 * 100%) / 100% 1200% no-repeat;
+}
+/* Its light catches the inner edges of the blades. */
+.gauge .iris::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--element) 20%, transparent 72%);
+  mix-blend-mode: soft-light;
+  opacity: calc(0.35 + var(--charge) * 0.65);
+}
+.gauge .lights {
+  mask: conic-gradient(#000 calc(var(--lights) * 11.25deg), transparent 0);
+}
+.gauge.low .lights {
+  animation: failing 0.5s steps(1) infinite;
+}
+@keyframes failing {
+  50% { opacity: 0.25; }
+}
+.gauge.full .fire {
+  animation: breathe 0.5s ease-in-out infinite alternate;
+}
+.gauge.active .fire {
+  animation: breathe 0.18s ease-in-out infinite alternate;
+}
+@keyframes breathe {
+  from { background-size: 100% 100%; }
+  to { background-size: 132% 132%; }
+}
+.gauge .level {
+  position: absolute;
+  inset: 0;
+  width: auto;
+  border: 0;
+  background: none;
+}
+.gauge .level div {
+  width: 13%;
+  background: url("/assets/ui/ball.webp") center / 100% 100%;
+  box-shadow: 0 6px 8px rgb(0 0 0 / 0.65);
+}
+.fight p {
+  font-size: 27px;
+  font-weight: 600;
+  text-align: center;
+}
+.after .huge {
+  color: var(--seat);
+  font-size: min(44vw, 27vh);
+}
+.after p b {
+  color: var(--hazard);
+}
+
+/* whole-phone reactions */
+/* Sits behind the words. Each kind has its own ceiling, because this is a light in somebody's hand. */
+.flash {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  animation: flash 0.35s ease-out;
+}
+.f-ready { background: var(--element); --cap: 0.3; }
+.f-special { background: var(--element); --cap: 0.5; }
+.f-out { background: var(--rust); --cap: 0.55; animation-duration: 0.8s; }
+.f-win, .f-rip { background: var(--hazard); --cap: 0.5; }
+.f-good { background: var(--hazard); --cap: 0.25; }
+.f-early { background: var(--rust); --cap: 0.4; }
+@keyframes flash {
+  from { opacity: calc(var(--p, 1) * var(--cap, 0.4)); }
+}
+.signal {
+  position: fixed;
+  inset: auto 0 0;
+  background: var(--rust);
+  text-align: center;
+  padding: 10px 10px max(10px, env(safe-area-inset-bottom));
+  font-weight: 600;
+}
+.debug {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  font-size: 14px;
+  background: #000;
+  padding: 2px 6px;
+}
+
+/* Small phones lose the captions first, never the controls. */
+@media (max-height: 680px) {
+  .part p { min-height: 0; font-size: 18px; }
+  .part h1 { font-size: 32px; }
+  .garage nav span { display: none; }
+  .garage nav button { min-height: 44px; }
+}
+@media (max-height: 600px) and (orientation: portrait) {
+  .pad.garage { gap: 8px; }
+  .choices img { display: none; }
+  .choices button { min-height: 44px; align-content: center; }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  .pad { max-width: none; }
+  .pad.garage {
+    display: grid;
+    grid-template-columns: 1fr 1.15fr;
+    align-content: space-between;
+    gap: 8px 18px;
+    padding-block: 10px;
+  }
+  .garage .part { grid-area: 1 / 1 / 7 / 2; height: calc(100dvh - 20px); position: sticky; top: 0; }
+  .garage > :not(.part) { grid-column: 2; }
+  .choices img { display: none; }
+  .choices button { min-height: 44px; align-content: center; }
+  .garage .btn.big { font-size: 28px; padding: 0.25em; }
+  .fight { flex-direction: row; gap: 5vw; }
+  .gauge { width: min(88vh, 50vw); }
+  .pad.waiting { display: grid; grid-template: 1fr auto / 1.3fr 1fr; gap: 10px 24px; }
+  .waiting h1 { font-size: 46px; }
+  .waiting .level { width: min(26vw, 44vh); }
+  .waiting .moves { grid-template-columns: 1fr; gap: 6px; align-content: end; }
+  .waiting .moves li { font-size: 18px; }
+  .pad.after { gap: 8px; }
+  .after h1 { font-size: 46px; }
+  .after .huge { font-size: 26vh; }
+}
