@@ -10,6 +10,6 @@
     { "name": "CREATE_LIMIT", "namespace_id": "4101", "simple": { "limit": 10, "period": 60 } },
     { "name": "JOIN_LIMIT", "namespace_id": "4102", "simple": { "limit": 60, "period": 60 } }
   ],
-  "vars": { "ORIGINS": "https://ripcore.vercel.app" },
+  "vars": { "ORIGINS": "https://let-it-rip-game.vercel.app,https://ripcore.vercel.app" },
   "observability": { "enabled": true }
 }

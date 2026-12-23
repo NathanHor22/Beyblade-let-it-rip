@@ -1,4 +1,4 @@
-# Ripcore: how the game works
+# Let It Rip: how the game works
 
 This started as the plan. It now describes what is built, with the real numbers from the code. What is left to do is at the end.
 
@@ -20,15 +20,28 @@ This started as the plan. It now describes what is built, with the real numbers 
 1. Open the site on a laptop or TV and choose **Open the pit**. It shows a QR code and a 4-letter code.
 2. Players scan, build a blade and tap **Ready**. That tap also turns on motion sensors and sound.
 3. The first player to join, or the big screen, starts the fight.
-4. **Aim** by tilting during the countdown, then **rip** by yanking the phone on "RIP!".
-5. **Fight.** Bot rounds take about 30 seconds.
-6. First to 7 points wins with two players, 10 with three, 14 with four. A 4-player bot match takes about 2 minutes 45 seconds.
+4. If anyone is new, a **lesson** comes first: launch, steer, dash, special, then how to win. Everyone practises on their own blade and nobody can be knocked out.
+5. **Aim** by tilting during the countdown, then **rip** by yanking the phone on "RIP!".
+6. **Fight.** Bot rounds take about 30 seconds.
+7. **Three rounds, most points wins.**
 
 Players can change parts between rounds. A dropped phone has 10 seconds to come back to its seat.
 
 Someone who scans during a match builds a blade straight away and takes over a bot's seat, and its points, at the next round.
 
-If the leaders are tied on enough points to win, a tie-break round follows. Whoever leads after it wins.
+If the lead is shared after round three, a tie-break round follows. Whoever leads after it wins.
+
+### The lesson
+
+| Move | Done when | Moves on anyway after |
+|---|---|---|
+| Yank to launch | Your blade is in the pit | 10 seconds past "RIP!" |
+| Tilt to steer | You rolled over three lights in your colour | 30 seconds |
+| Jab to dash | Two dashes | 20 seconds |
+| Twist for your special | It went off. It is charged for you | 20 seconds |
+| How to win | A card with the scoring | 12 seconds |
+
+The big screen explains each move with an animated phone and ticks players off. Each phone names the move and says when you got it. A phone remembers that it has seen the lesson. The big screen or the first player can skip it, and **How to play** in the lobby runs it again, even for one person alone.
 
 ## 3. Controls
 
@@ -108,7 +121,8 @@ The special meter starts at 20 of 100 and gains 5 per second, plus more for givi
 - **Fire and dust** are flipbooks from a small fluid simulation, [flame_sim.py](../art/flame_sim.py). Loose flames are placed by blade speed and spin direction. Behind a fast fire blade they join into one ribbon, [trail.ts](../apps/web/src/host/trail.ts).
 - **Wind** is a torn, turning column of vapour carrying grit and rust flakes.
 - **Spin speed on screen** is slower than real, so the machinery stays visible.
-- **Player colour** stays on paint and floor ring. Element colour is only in the effects.
+- **Colour always means who.** Seats are red, yellow, green and purple. The blade, its floor ring, name tag, sparks, fire, ice and lightning all wear the player's colour, and so does the whole phone. The element only decides the shape of the effect.
+- **The pit is silver-blue** and stays quiet, so nothing in it can be mistaken for a player. That is why no seat is blue or white. The four colours were picked to stay apart for colour-blind players too, and every blade also carries a name.
 - **Camera** never turns during a fight, because that would break tilt steering.
 - **Settings** include softer flashes and less shake. Softer flashes also calms every phone.
 - **Flashing:** phones flash at most every 0.4 seconds. In a recorded match, the big screen never had more than three flashes a second over a quarter of the picture.
@@ -130,7 +144,7 @@ Everything else, from the title sign to the buttons, uses one kit of worn metal 
 - **Grey steel** is a normal button. **Hazard yellow with two bolts** is the main one.
 - **Your paint** marks what is yours or what you picked.
 - **Lamps** show what is on, ready or tried.
-- **Words use whole letters.** Stencil is for numbers, the title sign and "Rip!", because a stencil L reads as "I." from across a room.
+- **Words use whole letters.** Stencil is for numbers and "Rip!", because a stencil L reads as "I." from across a room.
 
 ![The big screen](media/big-screen.jpg)
 ![The phone](media/phone.jpg)
@@ -165,10 +179,10 @@ Phone 1–4  ──►  Cloudflare room (codes, relay)  ──►  Big screen, r
 1. **Test on real phones.** Motion has only been tested with simulated sensor data and emulated phones, never in a hand. Tilt range, yank strength, and jab and twist detection will need tuning on an iPhone and an Android phone.
 2. **Watch four people play.** Retune damage, round length and overtime afterwards.
 3. **Test on poor and locked-down Wi-Fi.**
-4. **Check the name properly** before promoting it. A quick search for "Ripcore" found no game with that name and two dead trademark records. That is not legal advice.
+4. **Check the name before promoting it.** "Let It Rip" is the launch call Hasbro uses to sell Beyblade, and TOMY has filed "LET IT RIP!" as a US trademark for game software (serial 87230396). Whether that filing is still alive has not been checked. Fine for playing with friends, risky for a public launch. The name lives in one place, `GAME_NAME` in [protocol.ts](../packages/game/src/protocol.ts), plus the title sign, which `art/build.sh ui` renders from it.
 5. Later: 2v2, more arenas, more parts, a boss mode, an own domain.
 
-"Beyblade" and its slogan belong to someone else. Keep them out of the public product, including the repository name if it goes public.
+"Beyblade" belongs to someone else. Keep it out of the game itself. The public repository still has it in its name.
 
 ## 10. Research sources
 

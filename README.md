@@ -1,8 +1,8 @@
-# Ripcore
+# Let It Rip
 
-A spinning-top battle game for 2–4 players. One big screen, and every phone is a controller: yank to launch, tilt to steer.
+A spinning-top battle game for 2–4 players. One big screen, and every phone is a controller: yank to launch, tilt to steer. Three rounds, most points wins.
 
-**Play:** open https://ripcore.vercel.app on a laptop or TV, then scan the code with your phones.
+**Play:** open https://let-it-rip-game.vercel.app on a laptop or TV, then scan the code with your phones.
 
 ![Fire, frost and sparks in the pit](docs/media/burst.jpg)
 ![The phone screens](docs/media/phone.jpg)
@@ -15,6 +15,8 @@ A spinning-top battle game for 2–4 players. One big screen, and every phone is
 | Tilt | Steer |
 | Quick jab | Dash |
 | Twist flat, like a key | Special, when the meter is full |
+
+The first time a phone joins, a short lesson plays before round one so everyone can try each move. **How to play** in the lobby runs it again.
 
 On a computer you can test a phone page with `?touch`: drag to steer, space to rip or dash, E for the special.
 
@@ -39,7 +41,7 @@ pnpm deploy:room       # Cloudflare
 vercel deploy --prod   # Vercel, from this folder
 ```
 
-- The room only accepts the site listed in `ORIGINS` in `apps/room/wrangler.jsonc`. Change it if the site moves.
+- The room only accepts the sites listed in `ORIGINS` in `apps/room/wrangler.jsonc`. Add any new address there, separated by a comma.
 - The site finds the room at the address in `apps/web/src/shared/net.ts`. Override it with `VITE_ROOM_URL` when building.
 
 ## Rebuild the models and effects
