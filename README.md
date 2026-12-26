@@ -16,6 +16,8 @@ A spinning-top battle game for 2–4 players. One big screen, and every phone is
 | Quick jab | Dash |
 | Twist flat, like a key | Special, when the meter is full |
 
+The big screen opens with the Synapze ident from For Honors while the arena loads. Click or press a key to skip it.
+
 The first time a phone joins, a short lesson plays before round one so everyone can try each move. **How to play** in the lobby runs it again.
 
 On a computer you can test a phone page with `?touch`: drag to steer, space to rip or dash, E for the special.

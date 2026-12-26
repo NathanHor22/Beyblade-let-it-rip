@@ -24,7 +24,12 @@ const video = process.argv.includes("--video") ? { recordVideo: { dir: `${out}/v
 const screen = await (await browser.newContext({ viewport: video.recordVideo ? { width: 1280, height: 720 } : { width: 1600, height: 900 }, ...video })).newPage();
 watch(screen, "screen");
 await screen.goto(`${site}/?debug&screen`);
-await screen.getByRole("button", { name: "Open the pit" }).waitFor({ timeout: 60_000 });
+const opening = screen.locator("#production-intro");
+await screen.locator("#production-intro.is-play").waitFor({ timeout: 20_000 });
+await screen.waitForTimeout(3300);
+await screen.screenshot({ path: `${out}/0-opening.png` });
+await opening.waitFor({ state: "detached", timeout: 60_000 });
+ok("the opening clears and leaves the start button selected", await screen.evaluate(() => document.activeElement?.textContent === "Open the pit"));
 await screen.waitForTimeout(3500);
 await screen.screenshot({ path: `${out}/1-title.png` });
 await screen.getByRole("button", { name: "Open the pit" }).click();

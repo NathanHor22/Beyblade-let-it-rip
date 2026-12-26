@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type CSSPro
 import { Game, type SeatPlate, type View } from "./game.ts";
 import "./host.css";
 import { ink } from "./ink.ts";
+import { introOver, introStill } from "./intro.ts";
 import { Lesson } from "./Lesson.tsx";
 import { Stage } from "./stage.ts";
 
@@ -22,6 +23,7 @@ export default function Host() {
   const game = useMemo(() => new Game(), []);
   const view = useSyncExternalStore(game.subscribe, game.snapshot);
   const [loaded, setLoaded] = useState(false);
+  const [shown, setShown] = useState(false);
   const [broken, setBroken] = useState("");
   const [panel, setPanel] = useState(false);
   const gear = useRef<HTMLButtonElement>(null);
@@ -38,16 +40,18 @@ export default function Host() {
       try {
         const stage = new Stage(canvas.current!);
         await stage.load();
+        await introStill;
         if (!live) return;
         game.attach(stage);
         if (import.meta.env.DEV || new URLSearchParams(location.search).has("debug")) Object.assign(window, { game, stage });
-        setLoaded(true);
         const loop = (t: number) => {
           stage.frame(t);
           game.tick(t);
           frame = requestAnimationFrame(loop);
         };
-        frame = requestAnimationFrame(loop);
+        // The first frame prepares every shader and can take a second. Draw it before the opening clears.
+        loop(performance.now());
+        setLoaded(true);
       } catch (e) {
         setBroken(e instanceof Error ? e.message : String(e));
       }
@@ -58,6 +62,10 @@ export default function Host() {
       cancelAnimationFrame(frame);
     };
   }, [game]);
+
+  useEffect(() => {
+    if (loaded || broken) void introOver().then(() => setShown(true));
+  }, [loaded, broken]);
 
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
@@ -80,10 +88,10 @@ export default function Host() {
 
   const inPit = view.screen === "pit";
   return (
-    <main className={`host ${loaded ? "ready" : ""} at-${inPit ? view.phase : "title"}`}>
+    <main className={`host at-${inPit ? view.phase : "title"}`}>
       <canvas ref={canvas} aria-hidden="true" />
       {inPit && (view.phase === "lobby" || view.phase === "countdown" || view.phase === "fight") && <Tags game={game} view={view} />}
-      {!inPit && <Title view={view} loaded={loaded} open={() => void game.open()} />}
+      {!inPit && <Title view={view} loaded={loaded} shown={shown} open={() => void game.open()} />}
       {inPit && view.phase === "lobby" && <Lobby game={game} view={view} />}
       {inPit && view.phase !== "lobby" && <Hud game={game} view={view} />}
       {inPit && (view.phase === "roundEnd" || view.phase === "matchEnd") && <Result game={game} view={view} />}
@@ -120,9 +128,9 @@ function Tags({ game, view }: { game: Game; view: View }) {
   );
 }
 
-function Title({ view, loaded, open }: { view: View; loaded: boolean; open: () => void }) {
+function Title({ view, loaded, shown, open }: { view: View; loaded: boolean; shown: boolean; open: () => void }) {
   const waiting = !loaded || view.screen === "loading";
-  const go = useFocus(!waiting);
+  const go = useFocus(!waiting && shown);
   return (
     <section className="title">
       <h1><img src="/assets/ui/sign.webp" width={1506} height={534} alt={GAME_NAME} /></h1>

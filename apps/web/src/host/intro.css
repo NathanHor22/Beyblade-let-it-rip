@@ -1,0 +1,141 @@
+/* The Synapze opening, copied from For Honors. Keep the shapes and timings in step with it. */
+@font-face {
+  font-family: Fredoka;
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url("/assets/branding/synapze-fredoka.woff2") format("woff2");
+}
+#production-intro { --font-display: Fredoka; }
+@media (prefers-reduced-motion: reduce) {
+  #production-intro.is-out { animation: sp-fade .4s reverse both !important; }
+}
+
+/* Synapze ident. Motion is transform/opacity only, so it stays smooth while the
+   game loads. Units are cqw of the logo: 1cqw = 21.8 logo pixels. */
+@property --iris { syntax: "<percentage>"; inherits: false; initial-value: 0%; }
+
+.splash {
+  position: fixed; inset: 0; z-index: 100; overflow: hidden;
+  display: grid; place-items: center;
+  background: #120b19; color: #fff;
+  font-family: var(--font-display), sans-serif;
+  user-select: none; touch-action: none;
+}
+.splash:not(.is-play, .is-out) * { animation: none !important; }
+.splash.is-out {
+  pointer-events: none;
+  mask-image: radial-gradient(circle at 50% 50%, transparent var(--iris), #000 calc(var(--iris) + .3%));
+  animation: sp-iris .75s cubic-bezier(.7,0,.3,1) both;
+}
+@keyframes sp-iris { to { --iris: 101%; } }
+
+.sp-glow {
+  position: absolute; inset: 0; opacity: 0;
+  background: radial-gradient(60% 46% at 50% 58%, #f2652266, #7a2c6a40 45%, transparent 100%);
+  animation: sp-glow 2.6s 1.4s ease-out both;
+}
+@keyframes sp-glow { 0% { opacity: 0; } 5% { opacity: 1; } 100% { opacity: .62; } }
+
+.sp-rig { position: relative; width: min(66vw, 120vh); container-type: inline-size; }
+.sp-rig > * { display: block; }
+.sp-logo { position: relative; aspect-ratio: 2180 / 347; animation: sp-jolt .5s 1.4s both; }
+@keyframes sp-jolt { 0%, 100% { translate: 0; } 18% { translate: 0 1.1cqw; } 50% { translate: 0 -.5cqw; } 75% { translate: 0 .2cqw; } }
+
+.sp-letter {
+  position: absolute; inset-block: 0; scale: 0;
+  background-image: url(/assets/branding/synapze.webp); background-repeat: no-repeat;
+  transform-origin: 50% 100%;
+  animation: sp-pop .7s both;
+}
+@keyframes sp-pop {
+  0% { scale: 1.35 0; animation-timing-function: cubic-bezier(.2,.8,.4,1); }
+  28% { scale: .82 1.34; animation-timing-function: ease-in-out; }
+  50% { scale: 1.12 .84; animation-timing-function: ease-in-out; }
+  70% { scale: .95 1.08; animation-timing-function: ease-in-out; }
+  86% { scale: 1.02 .97; animation-timing-function: ease-in-out; }
+  100% { scale: 1; }
+}
+
+/* The ball hops S, Y, N, then slams down and becomes the A. */
+.sp-ball { position: absolute; left: 0; bottom: 0; width: 3.21%; aspect-ratio: 1; opacity: 0; animation: sp-ball-x 1.4s linear; }
+.sp-ball i { position: absolute; inset: 0; border-radius: 50%; background: radial-gradient(circle at 35% 28%, #ffc9a8 0 9%, #f26522 34%); transform-origin: 50% 100%; animation: sp-ball-y 1.4s both; }
+@keyframes sp-ball-x {
+  0% { opacity: 1; translate: -14cqw; }
+  25% { translate: 4cqw; }
+  42.9% { translate: 18.2cqw; }
+  60.7% { translate: 33.4cqw; }
+  100% { opacity: 1; translate: 49.2cqw; }
+}
+@keyframes sp-ball-y {
+  0% { translate: 0 -34cqw; animation-timing-function: cubic-bezier(.5,0,.9,.6); }
+  25%, 42.9%, 60.7% { translate: 0 0; scale: 1.35 .62; animation-timing-function: cubic-bezier(.1,.4,.5,1); }
+  34%, 51.8% { translate: 0 -19cqw; scale: 1; animation-timing-function: cubic-bezier(.5,0,.9,.6); }
+  79% { translate: 0 -27cqw; scale: 1; animation-timing-function: cubic-bezier(.6,0,1,.5); }
+  98% { scale: .8 1.3; }
+  100% { translate: 0 0; scale: 1.6 .5; }
+}
+
+/* The slam kicks the two dots over to their places on the S. */
+.sp-dot { position: absolute; width: 3.21%; aspect-ratio: 1; border-radius: 50%; background: #f26522; animation: sp-dot .75s 1.42s both; }
+.sp-dot-top { left: 7.92%; top: 0; --from: 41.2cqw 7cqw; --mid: 14cqw -15cqw; }
+.sp-dot-low { left: 0; bottom: 0; --from: 49.2cqw -4cqw; --mid: 20cqw -20cqw; animation-delay: 1.5s; }
+@keyframes sp-dot {
+  0% { opacity: 0; translate: var(--from); animation-timing-function: cubic-bezier(.2,.6,.5,1); }
+  5% { opacity: 1; }
+  45% { translate: var(--mid); scale: 1; animation-timing-function: cubic-bezier(.5,0,.9,.6); }
+  68% { scale: .9 1.15; }
+  72% { translate: 0; scale: 1.5 .6; animation-timing-function: ease-out; }
+  86% { translate: 0; scale: .85 1.2; }
+  100% { opacity: 1; translate: 0; scale: 1; }
+}
+
+/* Gloss coat and the light sweep, both cut to the logo's shape. */
+.sp-gloss {
+  position: absolute; inset: 0; overflow: hidden;
+  mask: url(/assets/branding/synapze.webp) 0 0 / 100% 100%;
+  background: linear-gradient(#fff6 0 20%, #fff0 46%, #3d1b5c00 47%, #3d1b5c70 56%, #3d1b5c1c 100%);
+  animation: sp-fade .5s 2.3s both;
+}
+.sp-gloss::after {
+  content: ""; position: absolute; inset: -20% auto -20% 0; width: 30%;
+  background: linear-gradient(90deg, transparent, #ff9a4d 25%, #fff 42% 58%, #ff6fae 75%, transparent);
+  rotate: 18deg; translate: -50cqw;
+  animation: sp-sweep .85s 2.3s cubic-bezier(.45,0,.4,1) both;
+}
+@keyframes sp-sweep { from { translate: -40cqw; } to { translate: 112cqw; } }
+@keyframes sp-fade { from { opacity: 0; } to { opacity: 1; } }
+
+.sp-mirror {
+  position: absolute; inset: calc(100% + .9cqw) 0 auto; opacity: .3;
+  transform: scaleY(-1);
+  mask-image: linear-gradient(transparent 45%, #000);
+}
+
+.sp-ring {
+  position: absolute; left: 50.8%; top: 100%; width: 60cqw; height: 9cqw; margin: -4.5cqw 0 0 -30cqw;
+  border: .45cqw solid #ff9a4d; border-radius: 50%;
+  opacity: 0; animation: sp-ring .7s 1.4s cubic-bezier(.1,.7,.3,1);
+}
+@keyframes sp-ring { from { opacity: 1; scale: .05; } to { opacity: 0; scale: 1.5; } }
+
+.sp-glint {
+  position: absolute; left: 51.6%; top: .8cqw; width: 13cqw; height: 13cqw; margin: -6.5cqw;
+  background: radial-gradient(closest-side, #fff 4%, #ffd9b8aa 12%, transparent 40%),
+    conic-gradient(from 0deg at 50% 50%, #fff, #fff);
+  clip-path: polygon(50% 0, 52.5% 47.5%, 100% 50%, 52.5% 52.5%, 50% 100%, 47.5% 52.5%, 0 50%, 47.5% 47.5%);
+  opacity: 0; animation: sp-glint .7s 2.62s ease-out;
+}
+@keyframes sp-glint { 0% { opacity: 0; scale: 0; rotate: -40deg; } 35% { opacity: 1; scale: 1; } 100% { opacity: 0; scale: .1; rotate: 50deg; } }
+
+.sp-a, .sp-production { position: absolute; font-weight: 600; font-size: max(22px, 5cqw); line-height: 1; animation: sp-rise .5s 2.5s cubic-bezier(.2,1.5,.4,1) both; }
+.sp-a { left: 0; bottom: calc(100% + 2.6cqw); }
+.sp-production { right: 0; top: calc(100% + 10cqw); animation-delay: 2.62s; }
+@keyframes sp-rise { from { opacity: 0; translate: 0 2cqw; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .splash *, .splash *::after { animation: none !important; }
+  .sp-letter { scale: 1; }
+  .sp-glow { opacity: .62; }
+  .splash.is-out { mask-image: none; animation: sp-fade .4s reverse both; }
+}
